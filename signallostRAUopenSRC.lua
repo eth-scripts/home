@@ -11,7 +11,8 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "SignalLostAutoplay"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.DisplayOrder = 999
+gui.DisplayOrder = 2147483647
+gui.IgnoreGuiInset = true
 pcall(function() gui.Parent = game:GetService("CoreGui") end)
 if not gui.Parent then
     gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
@@ -19,12 +20,12 @@ end
 
 local root = Instance.new("Frame")
 root.Name = "Root"
-root.Size = UDim2.fromOffset(260, 78)
+root.Size = UDim2.fromOffset(260, 96)
 root.Position = UDim2.new(0, 20, 0, 120)
 root.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
 root.BackgroundTransparency = 0.05
 root.BorderSizePixel = 0
-root.Active = true
+root.Active = false
 root.Parent = gui
 
 local rootCorner = Instance.new("UICorner")
@@ -36,6 +37,15 @@ rootStroke.Thickness = 1.5
 rootStroke.Color = Color3.fromRGB(70, 80, 100)
 rootStroke.Transparency = 0.25
 rootStroke.Parent = root
+
+local dragHandle = Instance.new("TextButton")
+dragHandle.Name = "DragHandle"
+dragHandle.Size = UDim2.new(1, 0, 0, 8)
+dragHandle.Position = UDim2.new(0, 0, 0, 0)
+dragHandle.BackgroundTransparency = 1
+dragHandle.Text = ""
+dragHandle.AutoButtonColor = false
+dragHandle.Parent = root
 
 local btn = Instance.new("TextButton")
 btn.Name = "Toggle"
@@ -66,7 +76,7 @@ local credit = Instance.new("TextLabel")
 credit.Name = "Credit"
 credit.AnchorPoint = Vector2.new(0.5, 0)
 credit.Position = UDim2.new(0.5, 0, 0, 50)
-credit.Size = UDim2.new(1, -20, 0, 18)
+credit.Size = UDim2.new(1, -20, 0, 16)
 credit.BackgroundTransparency = 1
 credit.Text = "discord: theresnothingafter"
 credit.TextColor3 = Color3.fromRGB(130, 138, 152)
@@ -74,15 +84,27 @@ credit.TextSize = 12
 credit.Font = Enum.Font.Gotham
 credit.Parent = root
 
+local footer = Instance.new("TextLabel")
+footer.Name = "Footer"
+footer.AnchorPoint = Vector2.new(0.5, 0)
+footer.Position = UDim2.new(0.5, 0, 0, 68)
+footer.Size = UDim2.new(1, -20, 0, 14)
+footer.BackgroundTransparency = 1
+footer.Text = "last updated: 12/12/2026"
+footer.TextColor3 = Color3.fromRGB(100, 108, 122)
+footer.TextSize = 10
+footer.Font = Enum.Font.Gotham
+footer.Parent = root
+
 do
     local dragging, dragStart, startPos
-    root.InputBegan:Connect(function(input)
+    dragHandle.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
             or input.UserInputType == Enum.UserInputType.Touch then
             dragging, dragStart, startPos = true, input.Position, root.Position
         end
     end)
-    root.InputEnded:Connect(function(input)
+    dragHandle.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
             or input.UserInputType == Enum.UserInputType.Touch then
             dragging = false
