@@ -96,6 +96,60 @@ footer.TextSize = 10
 footer.Font = Enum.Font.Gotham
 footer.Parent = root
 
+local toast = Instance.new("TextLabel")
+toast.Name = "Toast"
+toast.AnchorPoint = Vector2.new(0.5, 1)
+toast.Position = UDim2.new(0.5, 0, 0, -6)
+toast.Size = UDim2.fromOffset(240, 0)
+toast.AutomaticSize = Enum.AutomaticSize.Y
+toast.BackgroundColor3 = Color3.fromRGB(150, 60, 60)
+toast.BackgroundTransparency = 0
+toast.BorderSizePixel = 0
+toast.TextColor3 = Color3.fromRGB(255, 240, 240)
+toast.TextSize = 12
+toast.Font = Enum.Font.GothamMedium
+toast.TextWrapped = true
+toast.Visible = false
+toast.ZIndex = 20
+toast.Parent = root
+
+local toastPadding = Instance.new("UIPadding")
+toastPadding.PaddingTop = UDim.new(0, 8)
+toastPadding.PaddingBottom = UDim.new(0, 8)
+toastPadding.PaddingLeft = UDim.new(0, 10)
+toastPadding.PaddingRight = UDim.new(0, 10)
+toastPadding.Parent = toast
+
+local toastCorner = Instance.new("UICorner")
+toastCorner.CornerRadius = UDim.new(0, 10)
+toastCorner.Parent = toast
+
+local toastStroke = Instance.new("UIStroke")
+toastStroke.Thickness = 1.5
+toastStroke.Color = Color3.fromRGB(220, 100, 100)
+toastStroke.Transparency = 0.3
+toastStroke.Parent = toast
+
+local toastToken = 0
+local function showToast(msg)
+    toastToken = toastToken + 1
+    local myToken = toastToken
+    toast.Text = msg
+    toast.Visible = true
+    toast.TextTransparency = 0
+    toast.BackgroundTransparency = 0
+    task.delay(3, function()
+        if toastToken ~= myToken then return end
+        for i = 1, 10 do
+            task.wait(0.04)
+            if toastToken ~= myToken then return end
+            toast.TextTransparency = i / 10
+            toast.BackgroundTransparency = i / 10
+        end
+        if toastToken == myToken then toast.Visible = false end
+    end)
+end
+
 do
     local dragging, dragStart, startPos
     dragHandle.InputBegan:Connect(function(input)
@@ -128,70 +182,66 @@ local function safeGet(t, k)
     return nil
 end
 
-local runner = nil
-for _, obj in next, getgc(true) do
-    if type(obj) == "table" then
-        local id = safeGet(obj, "id")
-        if id == "runner" then
-            local step, press, duck, rootObj =
-                safeGet(obj, "step"), safeGet(obj, "press"),
-                safeGet(obj, "duck"), safeGet(obj, "root")
-            if type(step) == "function" and type(press) == "function"
-                and type(duck) == "function" and rootObj ~= nil then
-                runner = obj
-                break
+local runner, cacti, birds
+local PLAYER_X_NEAR, PLAYER_X_FAR = 47, 37
+local botEnabled = false
+local lastRetry = 0
+local lastScan = 0
+
+local function tryDiscover()
+    runner, cacti, birds = nil, nil, nil
+    for _, obj in next, getgc(true) do
+        if type(obj) == "table" then
+            local id = safeGet(obj, "id")
+            if id == "runner" then
+                local step = safeGet(obj, "step")
+                local press = safeGet(obj, "press")
+                local duck = safeGet(obj, "duck")
+                local rootObj = safeGet(obj, "root")
+                if type(step) == "function" and type(press) == "function"
+                    and type(duck) == "function" and rootObj ~= nil then
+                    runner = obj
+                    break
+                end
             end
         end
     end
+    if not runner then return false end
+
+    for i = 1, #getupvalues(runner.step) do
+        local v = getupvalues(runner.step)[i]
+        if type(v) == "table" then
+            local n = 0
+            for _ in next, v do n = n + 1 end
+            if n == 6 or n == 2 then
+                local f = v[1]
+                if type(f) == "table"
+                    and type(safeGet(f, "active")) == "boolean"
+                    and type(safeGet(f, "x")) == "number"
+                    and type(safeGet(f, "w")) == "number"
+                    and type(safeGet(f, "h")) == "number"
+                    and safeGet(f, "o") ~= nil then
+                    if n == 6 then cacti = v else birds = v end
+                end
+            end
+        end
+    end
+    return cacti ~= nil and birds ~= nil
 end
 
-if not runner then return end
+local function upval(i)
+    if not runner then return nil end
+    return getupvalues(runner.step)[i]
+end
 
-local function upval(i) return getupvalues(runner.step)[i] end
 local function readState() return upval(9)  end
 local function readSpeed() return upval(10) end
 local function readDuck()  return upval(13) end
 local function readY()     return upval(14) end
 
-do
-    local s = readState()
-    if type(s) ~= "string" or (s ~= "idle" and s ~= "run" and s ~= "over" and s ~= "paused") then
-        return
-    end
-    local spd = readSpeed()
-    if type(spd) ~= "number" or spd < 100 or spd > 320 then
-        return
-    end
-end
-
-local cacti, birds
-for i = 1, #getupvalues(runner.step) do
-    local v = upval(i)
-    if type(v) == "table" then
-        local n = 0
-        for _ in next, v do n = n + 1 end
-        if n == 6 or n == 2 then
-            local f = v[1]
-            if type(f) == "table"
-                and type(safeGet(f, "active")) == "boolean"
-                and type(safeGet(f, "x")) == "number"
-                and type(safeGet(f, "w")) == "number"
-                and type(safeGet(f, "h")) == "number"
-                and safeGet(f, "o") ~= nil then
-                if n == 6 then cacti = v else birds = v end
-            end
-        end
-    end
-end
-
-if not cacti or not birds then return end
-
-local PLAYER_X_NEAR, PLAYER_X_FAR = 47, 37
-local botEnabled = false
-local lastRetry  = 0
-
 local function nearestThreat()
     local y = readY()
+    if type(y) ~= "number" then return nil end
     local best, bestGap = nil, math.huge
     for _, o in next, cacti do
         if o.active then
@@ -213,6 +263,7 @@ local function nearestThreat()
 end
 
 local function decide()
+    if not runner or not cacti or not birds then return end
     local state = readState()
     if state == "over" then
         if tick() - lastRetry > 0.55 then
@@ -225,6 +276,7 @@ local function decide()
 
     local y   = readY()
     local spd = readSpeed()
+    if type(y) ~= "number" or type(spd) ~= "number" then return end
     local grounded = y <= 0.01
     local threat = nearestThreat()
 
@@ -275,14 +327,32 @@ end
 applyVisuals()
 
 btn.MouseButton1Click:Connect(function()
-    botEnabled = not botEnabled
-    if not botEnabled and readDuck() then
-        runner.duck(false)
+    if not botEnabled then
+        local found = tryDiscover()
+        if not found then
+            showToast("runner not found! try dying once then activating the bot again!")
+            return
+        end
+        botEnabled = true
+        lastScan = tick()
+        applyVisuals()
+    else
+        botEnabled = false
+        if runner and readDuck() then
+            runner.duck(false)
+        end
+        applyVisuals()
     end
-    applyVisuals()
 end)
 
 RunService.Heartbeat:Connect(function()
     if not botEnabled then return end
+    if not runner or not cacti or not birds then
+        if tick() - lastScan > 2 then
+            lastScan = tick()
+            tryDiscover()
+        end
+        return
+    end
     pcall(decide)
 end)
