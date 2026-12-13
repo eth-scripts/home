@@ -1,1 +1,459 @@
-local v0=loadstring(game:HttpGet("https://raw.githubusercontent.com/eth-scripts/home/refs/heads/main/mHubUI"))();if  not v0 then error("failed to load morguehub UI library");end local v1=game:GetService("HttpService");local v2=game:GetService("Players");local v3=game:GetService("ReplicatedStorage");local v4=v2.LocalPlayer;local v5=v3:WaitForChild("Nameroll");local v6=v5:WaitForChild("Remotes");local v7=v6:WaitForChild("BuyUpgrade");local v8=v6:WaitForChild("MutationDesk");local v9=v6:WaitForChild("Receptionist");local v10=require(v5:WaitForChild("Receptionist"));local v11=require(v5:WaitForChild("Mutations"));local v12=require(v5:WaitForChild("MoneyFormat"));local v13=require(v5:WaitForChild("InventoryCache"));local v14="s4SGyV7Nuu";local v15="discord.gg/s4SGyV7Nuu";local function v16() local v73=0 -0 ;local v74;local v75;local v76;local v77;local v78;while true do if (v73==(7 -5)) then v77,v78=pcall(v76,v75);if  not v77 then return false,tostring(v78);end v73=1827 -(1195 + 629) ;end if (v73==(1 -0)) then v76=http_request or (syn and syn.request) or (request and request) or (http and http.request) ;if  not v76 then return false,"no http.request";end v73=243 -(187 + 54) ;end if (v73==(783 -(162 + 618))) then return true;end if (v73==0) then v74=v1:JSONEncode({cmd="INVITE_BROWSER",args={code=v14},nonce=v1:GenerateGUID(false)});v75={Url="http://127.0.0.1:6463/rpc?v=1",Method="POST",Headers={["Content-Type"]="application/json",Origin="https://discord.com"},Body=v74};v73=1;end end end local v17={k=701 + 299 ,m=1000000,b=666039774 + 333960226 ,t=999999995904,q=999999986991104};local function v18(v79) local v80=0 -0 ;local v81;local v82;while true do if (v80==2) then if (v81>=999999986991104) then return v82   .. string.format("%.2fQ",v81/(1000000364400439 -377409335) ):gsub("%.?0+$","") ;end if (v81>=999999995904) then return v82   .. string.format("%.2fT",v81/999999995904 ):gsub("%.?0+$","") ;end v80=1 + 2 ;end if (v80==3) then if (v81>=(1000001636 -(1373 + 263))) then return v82   .. string.format("%.2fB",v81/(1000001000 -(451 + 549)) ):gsub("%.?0+$","") ;end if (v81>=(315661 + 684339)) then return v82   .. string.format("%.2fM",v81/(1556250 -556250) ):gsub("%.?0+$","") ;end v80=6 -2 ;end if (v80==(1385 -(746 + 638))) then v81=math.abs(v79);v82=((v79<(0 + 0)) and "-") or "" ;v80=2 -0 ;end if (v80==(341 -(218 + 123))) then v79=tonumber(v79) or (1581 -(1535 + 46)) ;if (v79==(0 + 0)) then return "0";end v80=1 + 0 ;end if (v80==4) then if (v81>=1000) then return v82   .. string.format("%.2fK",v81/1000 ):gsub("%.?0+$","") ;end return v82   .. string.format("%.0f",v81) ;end end end local function v19(v83) local v84=560 -(306 + 254) ;local v85;local v86;while true do if (v84==(0 + 0)) then v85,v86=pcall(function() return v12.format(v83);end);return (v85 and v86) or ("$"   .. v18(v83)) ;end end end local function v20(v87) local v88=0 -0 ;while true do if (v88==1) then return v18(math.floor(v87));end if ((1467 -(899 + 568))==v88) then v87=tonumber(v87) or 1 ;if (v87<(658 + 342)) then return tostring(math.floor(v87));end v88=2 -1 ;end end end local function v21() return tonumber(v4:GetAttribute("Money")) or (603 -(268 + 335)) ;end local function v22() return v13.snapshot().items;end local function v23(v89,v90,v91) v0:Notify({Title=v89,Content=v90,Type=v91 or "Info" ,Duration=3});end local v24=function(v92) v23("morguehub · error",v92,"Error");end;local v25=function(v93) v23("morguehub ✓",v93,"Success");end;local v26=function(v94) v23("morguehub",v94,"Info");end;local function v27(v95) local v96=290 -(60 + 230) ;local v97;local v98;local v99;while true do if (v96==(574 -(426 + 146))) then v99=tonumber(v97);if  not v99 then return nil;end v96=1 + 2 ;end if (v96==(1457 -(282 + 1174))) then v97,v98=v95:match("^(%-?[%d%.]+)([kmbtq]?)$");if  not v97 then return nil;end v96=813 -(569 + 242) ;end if (v96==0) then v95=tostring(v95 or "" ):lower():gsub("[%s,$]","");if (v95=="") then return nil;end v96=2 -1 ;end if (v96==3) then return v99 * (v17[v98] or 1) ;end end end local v28={Common="9AA0AE",Uncommon="7BCF8B",Rare="6AA9FF",Epic="A06EFF",Legendary="FFA028",Mythic="E04A4A",Secret="FFFFFF",Celestial="60D6FF",Limited="B0E2FF"};local function v29(v100) return v28[tostring(v100 or "" )] or "C8CDD8" ;end local v30,v31={},0 + 0 ;do local v101=0;local v102;while true do if (v101==0) then v102={};for v210,v211 in ipairs(v11.LIST) do v102[ #v102 + (1025 -(706 + 318)) ]=v211;end v101=1252 -(721 + 530) ;end if (v101==(1272 -(945 + 326))) then table.sort(v102,function(v213,v214) return (v213.mult or 0)>(v214.mult or (0 -0)) ;end);for v215,v216 in ipairs(v102) do v30[v216.id]=v215;end v101=2 + 0 ;end if (2==v101) then v31= #v102;break;end end end local v32={autoUpgrade=false,autoPromote=false,autoPrestige=false,autoRec=false,upgradeInterval=700.3 -(271 + 429) ,recInterval=0.25};local v33={enabled=false,maxRerolls=0,budget=0 + 0 ,pauseOnRec=true,rerolls=1500 -(1408 + 92) ,spent=1086 -(461 + 625) ,paused=false,pauseReason=nil,targets={}};local v34={met=false,stock={},bought={}};local v35=v0:CreateWindow({Title="morguehub - roll a username",Size=UDim2.fromOffset(2008 -(993 + 295) ,23 + 417 ),ToggleKey=Enum.KeyCode.RightShift,Snow=true,SnowCount=20});local v36=nil;task.spawn(function() local v103=1171 -(418 + 753) ;local v104;local v105;while true do if (v103==(1 + 0)) then if  not v105 then return;end for v218,v219 in ipairs(v105:GetChildren()) do if v219:IsA("Frame") then local v258=v219:FindFirstChildOfClass("UIScale");if v258 then v36=v258;break;end end end break;end if (v103==0) then v104=v4:WaitForChild("PlayerGui");v105=v104:WaitForChild("AuroraUI",10);v103=1 + 0 ;end end end);local v37=v35:AddTab("Upgrades");local v38,v39=v37:AddColumns(1 + 1 );local v40=v38:AddSection("Auto-Buy");v40:AddToggle({Text="Buy affordable hexes",Callback=function(v106) v32.autoUpgrade=v106;end});v40:AddSlider({Text="Buy interval",Min=1 + 0 ,Max=30,Default=532 -(406 + 123) ,Suffix="00ms",Callback=function(v108) v32.upgradeInterval=v108/(1869 -(1749 + 20)) ;end});v40:AddToggle({Text="Auto-promote",Callback=function(v110) v32.autoPromote=v110;end});v40:AddToggle({Text="Auto-prestige",Callback=function(v112) v32.autoPrestige=v112;end});local v41=v39:AddSection("Info");v41:AddLabel("Buy: cheapest affordable on interval\nPromote: every 1s\nPrestige: every 2s\nFailures surface as notifications");local v42=v35:AddTab("Receptionist");local v43,v44=v42:AddColumns(1 + 1 );local v45=v43:AddSection("Auto-Buy");v45:AddToggle({Text="Buy everything when she spawns",Callback=function(v114) v32.autoRec=v114;end});v45:AddSlider({Text="Buy interval",Min=1,Max=1372 -(1249 + 73) ,Default=9 + 16 ,Suffix="00ms",Callback=function(v116) v32.recInterval=v116/100 ;end});v45:AddLine();v45:AddLabel("Polls spawn every 200ms\nMeets + buys automatically");local v46=v44:AddSection("Status");local v47=v46:AddLabel("waiting for receptionist...");v46:AddLine();v46:AddLabel("Stock cleared → notification\nOut of money → stop");local v48=v35:AddTab("Inventory");local v49,v50=v48:AddColumns(2);local v51=v49:AddList({Title="Your Names · sorted by value",Height=1425 -(466 + 679) });local v52=v49:AddSection("Filter");local v53={onlyMutated=false,onlyRR=false};v52:AddToggle({Text="Only mutated",Callback=function(v118) local v119=0 -0 ;while true do if (0==v119) then v53.onlyMutated=v118;rebuildInv();break;end end end});v52:AddToggle({Text="Only re-rolled",Callback=function(v120) local v121=0 -0 ;while true do if (v121==(1900 -(106 + 1794))) then v53.onlyRR=v120;rebuildInv();break;end end end});local v54=v50:AddSection("Selected");local v55=v54:AddLabel("click a name on the left");local v56=v54:AddLabel("");v56.Instance.RichText=true;v54:AddLine();local v58=v54:AddButton({Text="REROLL · select a name",Callback=function() doReroll();end});local v59=v54:AddButton({Text="AUTO: OFF",Callback=function() v33.enabled= not v33.enabled;if v33.enabled then local v195=0 + 0 ;while true do if (v195==(1 + 0)) then v33.paused=false;v33.pauseReason=nil;v195=5 -3 ;end if (v195==3) then v26("auto-roll started");break;end if (v195==(5 -3)) then autoBtn:SetText("AUTO: ON · click to stop");autoBtn.Instance.BackgroundColor3=Color3.fromRGB(30,244 -(4 + 110) ,80);v195=3;end if (v195==(584 -(57 + 527))) then v33.rerolls=1427 -(41 + 1386) ;v33.spent=103 -(17 + 86) ;v195=1 + 0 ;end end else local v196=0 -0 ;while true do if ((0 -0)==v196) then autoBtn:SetText("AUTO: OFF");autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,224 -(122 + 44) );break;end end end end});local v60=v54:AddLabel("idle");local v61=v50:AddSection("Auto Config");v61:AddSlider({Text="STOP AT · max rerolls",Min=0 -0 ,Max=1658 -1158 ,Default=0 + 0 ,Suffix=" (0 = ∞)",Callback=function(v123) v33.maxRerolls=math.floor(v123);end});v61:AddTextbox({Text="STOP AT · money spent (0 = ∞, e.g. 100M)",Placeholder="0 = no cap · try 100M",Callback=function(v125) local v126=0;local v127;while true do if (v126==(1 + 0)) then if (v127 and (v127>(0 -0))) then local v236=0;while true do if (v236==(65 -(30 + 35))) then v33.budget=v127;v26("STOP AT "   .. v19(v127) );break;end end else v24("couldn't parse: "   .. v125 );end break;end if (v126==0) then if ((v125=="") or (v125=="0")) then local v237=0;while true do if (v237==0) then v33.budget=0 + 0 ;v26("STOP AT budget: ∞");v237=1258 -(1043 + 214) ;end if (v237==(3 -2)) then return;end end end v127=v27(v125);v126=1;end end end});v61:AddToggle({Text="Pause when receptionist spawns",Default=true,Callback=function(v128) v33.pauseOnRec=v128;end});local v62=v50:AddSection("Target Mutations");v62:AddLabel("tap to toggle · auto stops ONLY on ✓ targets\n(if none → stops on any rare)");local v63=v62:AddList({Title="ranked by value multiplier (highest = #1)",Height=200});local v64={};for v130,v131 in ipairs(v11.LIST) do v64[ #v64 + (1213 -(323 + 889)) ]=v131;end table.sort(v64,function(v133,v134) return (v133.mult or (0 -0))>(v134.mult or (580 -(361 + 219))) ;end);for v135,v136 in ipairs(v64) do local v137=320 -(53 + 267) ;local v138;local v139;local v140;while true do if (v137==1) then v140=nil;v140=v63:AddRow({Text="#"   .. v138   .. "  "   .. v136.name ,Sub="×"   .. tostring(v136.mult)   .. " value · 1 in "   .. v20(v136.n) ,Value="",Callback=function(v220) local v221=0 + 0 ;local v222;while true do if (v221==(413 -(15 + 398))) then v139= not v139;v33.targets[v136.id]=(v139 and true) or nil ;v221=1;end if (v221==(984 -(18 + 964))) then if v139 then local v290=0 -0 ;while true do if (v290==0) then v222:SetValue("✓ ON");v222:SetText('<font color="#F0C554"><b>#'   .. v138   .. "  "   .. v136.name   .. "</b></font>" );break;end end else local v291=0 + 0 ;while true do if (v291==(0 + 0)) then v222:SetValue("");v222:SetText('<font color="#EBEBF5">#'   .. v138   .. "  "   .. v136.name   .. "</font>" );break;end end end v222._name.RichText=true;break;end if (v221==(851 -(20 + 830))) then v222=v220 or v140 ;if  not v222 then return;end v221=2;end end end});v137=2 + 0 ;end if (v137==(128 -(116 + 10))) then v140._name.RichText=true;v140._name.Text='<font color="#EBEBF5">#'   .. v138   .. "  "   .. v136.name   .. "</font>" ;break;end if (v137==(0 + 0)) then v138=v30[v136.id] or (738 -(542 + 196)) ;v139=false;v137=1 -0 ;end end end local v65=v35:AddTab("Settings");local v66,v67=v65:AddColumns(2);local v68=v66:AddSection("Actions");v68:AddButton({Text="Refresh inventory",Callback=function() pcall(function() v13.fetch();end);task.wait(0.3);rebuildInv();paintSelected();v26("refreshed");end});v68:AddButton({Text="Test notification",Callback=function() v26("test notification");end});v68:AddLine();v68:AddButton({Text="Join Discord",Callback=function() local v141=0 + 0 ;local v142;local v143;while true do if (v141==(0 + 0)) then v142,v143=v16();if v142 then v25("opening discord invite");else v24("couldn't open discord: "   .. tostring(v143) );end break;end end end});local v69=v66:AddSection("UI");v69:AddSlider({Text="UI scale",Min=60,Max=120,Default=31 + 54 ,Suffix="%",Callback=function(v144) local v145=0 -0 ;local v146;while true do if (v145==(0 -0)) then v146=v144/100 ;if v36 then v36.Scale=v146;else task.spawn(function() local v259=1551 -(1126 + 425) ;local v260;local v261;while true do if (v259==1) then if v261 then for v312,v313 in ipairs(v261:GetChildren()) do if v313:IsA("Frame") then local v320=v313:FindFirstChildOfClass("UIScale");if v320 then v36=v320;v320.Scale=v146;break;end end end end break;end if (v259==(405 -(118 + 287))) then v260=v4:WaitForChild("PlayerGui");v261=v260:FindFirstChild("AuroraUI");v259=3 -2 ;end end end);end break;end end end});v69:AddLabel("smaller = fits more on screen, harder to read");local v70=v67:AddSection("About");v70:AddLabel("morguehub v1.4");v70:AddLabel("discord: theresnothingafter");v70:AddLabel(v15);v70:AddLine();v70:AddLabel("RightShift to toggle UI");local v71=nil;local function v72() local v147=0;local v148;local v149;local v150;local v151;local v152;local v153;local v154;local v155;local v156;local v157;local v158;while true do if (v147==5) then v156[ #v156 + (1122 -(118 + 1003)) ]='<font color="#A3C7B3">Odds</font>     1 in '   .. v20(v149.odds) ;v157=v11.rerollCost(v149);v156[ #v156 + (2 -1) ]='<font color="#A3C7B3">Reroll</font>   <font color="#4ADE80"><b>'   .. v19(v157)   .. "</b></font>" ;v56:Set(table.concat(v156,"\n"));v56.Instance.RichText=true;v147=6;end if (v147==(383 -(142 + 235))) then v158=v21();if (v149.locked or v149.listed or v149.ex) then v58:SetText("BLOCKED · locked/listed");elseif (v157<=v158) then v58:SetText("REROLL · "   .. v19(v157) );else v58:SetText("NEED "   .. v19(v157-v158 )   .. " MORE" );end break;end if (v147==3) then if v149.rr then v154[ #v154 + (4 -3) ]="RR";end if v149.original then v154[ #v154 + 1 ]="ORIG";end v155=(( #v154>0) and ("  "   .. table.concat(v154," "))) or "" ;v55:Set('<font color="#'   .. v151   .. '"><b>@'   .. tostring(v149.name)   .. "</b></font>"   .. v155 );v55.Instance.RichText=true;v147=1 + 3 ;end if (v147==(977 -(553 + 424))) then if  not v71 then return;end v148=nil;for v223,v224 in ipairs(v22()) do if (v224.id==v71.id) then v148=v224;break;end end if  not v148 then return;end v71=v148;v147=1 -0 ;end if (v147==(1 + 0)) then v149=v148;v150=string.upper(v149.tier or "?" );v151=v29(v149.tier);v152="no mutation";v153="";v147=2 + 0 ;end if (v147==(3 + 1)) then v156={};v156[ #v156 + 1 + 0 ]='<font color="#A3C7B3">Tier</font>     <font color="#'   .. v151   .. '"><b>'   .. v150   .. "</b></font>" ;v156[ #v156 + 1 + 0 ]='<font color="#A3C7B3">Value</font>    <font color="#F0C554"><b>'   .. v19(v149.value or 0 )   .. "</b></font>" ;v156[ #v156 + (2 -1) ]='<font color="#A3C7B3">Mutation</font> '   .. v152   .. '<font color="#8FBBA3">'   .. v153   .. "</font>" ;if v149.rr then v156[ #v156 + 1 ]='<font color="#A3C7B3">Re-rolled</font> <b>YES</b>';end v147=5;end if (v147==2) then if v149.m then local v242=v11.byId[v149.m];if v242 then v152="❖ "   .. v242.name ;local v281=v30[v242.id];if v281 then v153="  #"   .. v281   .. " of "   .. v31 ;end end end v154={};if v149.locked then v154[ #v154 + (2 -1) ]="🔒";end if v149.listed then v154[ #v154 + (2 -1) ]="📋";end if v149.ex then v154[ #v154 + 1 ]="⭐";end v147=1 + 2 ;end end end function rebuildInv() v51:Clear();local v159=v21();local v160={};for v168,v169 in ipairs(v22()) do local v170=false;if (v53.onlyMutated and  not v169.m) then v170=true;end if (v53.onlyRR and  not v169.rr) then v170=true;end if  not v170 then table.insert(v160,v169);end end table.sort(v160,function(v171,v172) return (v171.value or (0 -0))>(v172.value or (753 -(239 + 514))) ;end);for v173,v174 in ipairs(v160) do local v175=0 + 0 ;local v176;local v177;local v178;local v179;local v180;local v181;while true do if (v175==0) then v176=string.upper(v174.tier or "?" );v177=v29(v174.tier);v178="no mutation";if v174.m then local v262=1329 -(797 + 532) ;local v263;while true do if ((0 + 0)==v262) then v263=v11.byId[v174.m];if v263 then v178="❖ "   .. v263.name ;end break;end end end v175=1 + 0 ;end if (v175==(2 -1)) then v179={};if v174.locked then v179[ #v179 + (1203 -(373 + 829)) ]="🔒";end if v174.listed then v179[ #v179 + (732 -(476 + 255)) ]="📋";end if v174.ex then v179[ #v179 + (1131 -(369 + 761)) ]="⭐";end v175=2;end if ((2 + 0)==v175) then if v174.rr then v179[ #v179 + (1 -0) ]="RR";end if v174.original then v179[ #v179 + (1 -0) ]="ORIG";end v180=(( #v179>(238 -(64 + 174))) and (" · "   .. table.concat(v179," "))) or "" ;v181=v51:AddRow({Text="@"   .. tostring(v174.name) ,Sub=v176   .. " · "   .. v178   .. v180 ,Value=v19(v174.value or 0 ),Callback=function() v71=v174;v72();end});v175=1 + 2 ;end if (v175==(3 -0)) then v181._name.RichText=true;v181._name.Text='<font color="#'   .. v177   .. '"><b>@'   .. tostring(v174.name)   .. "</b></font>" ;break;end end end end function doReroll() local v161=336 -(144 + 192) ;local v162;local v163;local v164;local v165;while true do if (v161==(220 -(42 + 174))) then v72();break;end if (v161==0) then if  not v71 then local v246=0 + 0 ;while true do if ((0 + 0)==v246) then v24("select a name first");return;end end end if (v71.locked or v71.listed or v71.ex) then v24("name is locked/listed/exclusive");return;end v162=v11.rerollCost(v71);v161=1 + 0 ;end if (v161==(1505 -(363 + 1141))) then if (v162>v21()) then local v247=1580 -(1183 + 397) ;while true do if (v247==0) then v24("need "   .. v19(v162-v21() )   .. " more" );return;end end end v163,v164=pcall(function() return v8:InvokeServer("reroll",v71.id);end);if  not v163 then local v248=0;while true do if (0==v248) then v24("network error");return;end end end v161=2;end if (v161==(5 -3)) then if ( not v164 or  not v164.ok) then local v249=0 + 0 ;while true do if (v249==(0 + 0)) then v24(tostring((v164 and v164.reason) or "failed" ));return;end end end v165=(v164.m and v11.byId[v164.m] and v11.byId[v164.m].name) or "no mutation" ;v25("rolled: "   .. v165 );v161=1978 -(1913 + 62) ;end if (v161==(2 + 1)) then pcall(function() v13.fetch();end);task.wait(0.3 -0 );rebuildInv();v161=1937 -(565 + 1368) ;end end end task.spawn(function() while true do local v182=0 -0 ;while true do if (v182==(1661 -(1477 + 184))) then task.wait(v32.upgradeInterval);if v32.autoUpgrade then pcall(function() v7:InvokeServer("buyaffordable");end);end break;end end end end);task.spawn(function() while true do local v183=0 -0 ;while true do if (v183==(0 + 0)) then task.wait(857 -(564 + 292) );if v32.autoPromote then local v269=0 -0 ;local v270;local v271;while true do if (v269==(0 -0)) then v270,v271=pcall(function() return v7:InvokeServer("promote");end);if (v270 and (type(v271)=="table") and  not v271.ok and v271.reason and (v271.reason~="Finish this tree first")) then local v304=304 -(244 + 60) ;while true do if (v304==(0 + 0)) then v24("promote: "   .. tostring(v271.reason) );task.wait(5);break;end end end break;end end end break;end end end end);task.spawn(function() while true do task.wait(478 -(41 + 435) );if v32.autoPrestige then local v207=1001 -(938 + 63) ;local v208;local v209;while true do if (v207==(0 + 0)) then v208,v209=pcall(function() return v7:InvokeServer("prestige");end);if (v208 and (type(v209)=="table") and  not v209.ok and v209.reason and (v209.reason~="Become Founder first")) then v24("prestige: "   .. tostring(v209.reason) );task.wait(1130 -(936 + 189) );end break;end end end end end);task.spawn(function() local v166=0 + 0 ;local v167;while true do if (v166==(1613 -(1565 + 48))) then v167=false;while true do task.wait(0.2);local v227,v228=pcall(function() return v10.current();end);local v229=v227 and (v228~=nil) ;if (v229 and  not v167) then local v272=0 + 0 ;while true do if (v272==1) then v47:Set("🛎️ she's here!");v25("receptionist spawned");v272=1140 -(782 + 356) ;end if (v272==(269 -(176 + 91))) then if v32.autoRec then pcall(function() local v314=0 -0 ;local v315;while true do if (v314==(0 -0)) then v315=v9:InvokeServer("meet");if (v315 and v315.ok) then v34.met=true;v34.stock=v315.stock or {} ;v34.bought=v315.bought or {} ;end break;end end end);end break;end if (v272==0) then v167=true;v34.met=false;v272=1;end end elseif ( not v229 and v167) then local v284=1092 -(975 + 117) ;while true do if (v284==1) then v34.stock={};v34.bought={};v284=2;end if (v284==2) then v47:Set("waiting for receptionist...");v26("receptionist left");break;end if (v284==(1875 -(157 + 1718))) then v167=false;v34.met=false;v284=1;end end end end break;end end end);task.spawn(function() while true do local v184=0 + 0 ;local v185;while true do if (0==v184) then task.wait(v32.recInterval);if ( not v32.autoRec or  not v34.met or ( #v34.stock==0)) then continue;end v184=3 -2 ;end if (v184==1) then v185=nil;pcall(function() v185=v10.current();end);v184=6 -4 ;end if (v184==(1020 -(697 + 321))) then if  not v185 then local v273=0 -0 ;while true do if (v273==(0 -0)) then v34.met=false;continue;break;end end end for v250,v251 in ipairs(v34.stock) do local v252=math.max(0 -0 ,(v251.stock or (0 + 0)) -(v34.bought[v251.id] or (0 -0)) );if (v252<=(0 -0)) then continue;end if (v21()<(v251.price or (1227 -(322 + 905)))) then continue;end local v253,v254=pcall(function() return v9:InvokeServer("buy",v251.id);end);if (v253 and v254 and v254.ok) then if v254.state then local v295=611 -(602 + 9) ;while true do if (v295==0) then v34.stock=v254.state.stock or v34.stock ;v34.bought=v254.state.bought or v34.bought ;break;end end end v25("bought "   .. tostring(v251.id) );break;elseif (v253 and v254 and  not v254.ok) then if (v254.reason=="Not enough money") then v24("receptionist: out of money");break;elseif (v254.reason=="Sold out") then v34.bought[v251.id]=v251.stock;end end end break;end end end end);task.spawn(function() while true do local v186=1189 -(449 + 740) ;local v187;local v188;local v189;local v190;local v191;local v192;local v193;local v194;while true do if (v186==(876 -(826 + 46))) then if ( not v189 and (v33.budget>0) and (v33.spent>=v33.budget)) then v189,v190=true,"hit STOP AT "   .. v19(v33.budget) ;end if ( not v189 and v33.pauseOnRec and v34.met) then local v274=0;while true do if ((947 -(245 + 702))==v274) then v33.paused=true;v33.pauseReason="receptionist";v274=3 -2 ;end if ((1 + 0)==v274) then v26("auto paused: receptionist");continue;break;end end end if ( not v189 and (v11.rerollCost(v187)>v21())) then v189,v190=true,"out of money";end if v189 then local v275=1898 -(260 + 1638) ;local v276;while true do if (v275==(441 -(382 + 58))) then v59.Instance.BackgroundColor3=Color3.fromRGB(200,40,58);v276=string.format("%s · %d rolls · %s spent",v190,v33.rerolls,v19(v33.spent));v275=6 -4 ;end if (v275==(0 + 0)) then v33.enabled=false;v59:SetText("AUTO: OFF");v275=1 -0 ;end if ((5 -3)==v275) then if v190:find("hit") then v25(v276);else v24(v276);end v60:Set("stopped: "   .. v190 );v275=3;end if (v275==3) then v72();continue;break;end end end v186=1210 -(902 + 303) ;end if (v186==5) then v192=v11.rerollCost(v187);v193,v194=pcall(function() return v8:InvokeServer("reroll",v187.id);end);if (v193 and v194 and v194.ok) then local v277=0;while true do if (v277==(0 -0)) then v33.rerolls=v33.rerolls + 1 ;v33.spent=v33.spent + (tonumber(v194.cost) or v192) ;v277=1;end if (v277==(2 -1)) then pcall(function() v13.fetch();end);break;end end elseif (v193 and v194 and  not v194.ok and (v194.reason~="One at a time!")) then local v285=0 + 0 ;while true do if (0==v285) then v33.enabled=false;v59:SetText("AUTO: OFF");v285=1691 -(1121 + 569) ;end if (v285==(215 -(22 + 192))) then v59.Instance.BackgroundColor3=Color3.fromRGB(883 -(483 + 200) ,40,58);v24("server: "   .. tostring(v194.reason) );break;end end end task.wait(1463.4 -(1404 + 59) );break;end if (v186==(0 -0)) then task.wait(0.5 -0 );if ( not v33.enabled or  not v71) then if (v33.enabled and  not v71) then local v286=765 -(468 + 297) ;while true do if (v286==(562 -(334 + 228))) then v33.enabled=false;v59:SetText("AUTO: OFF");v286=3 -2 ;end if (1==v286) then v59.Instance.BackgroundColor3=Color3.fromRGB(463 -263 ,72 -32 ,58);break;end end end v60:Set("idle");continue;end if v33.paused then if ((v33.pauseReason=="receptionist") and  not v34.met) then v33.paused=false;v33.pauseReason=nil;v26("auto resumed");else local v289=0 + 0 ;while true do if (v289==0) then v60:Set("paused · "   .. tostring(v33.pauseReason) );continue;break;end end end end v187=nil;v186=237 -(141 + 95) ;end if (v186==(3 + 0)) then v191=false;for v255 in pairs(v33.targets) do v191=true;break;end if v191 then if ( not v189 and v187.m and v33.targets[v187.m]) then v189,v190=true,"hit target: "   .. v188 ;end elseif ( not v189 and v187.m and v11.isRare(v187.m)) then v189,v190=true,"hit rare: "   .. v188 ;end if ( not v189 and (v33.maxRerolls>0) and (v33.rerolls>=v33.maxRerolls)) then v189,v190=true,"hit STOP AT "   .. v33.maxRerolls   .. " rolls" ;end v186=9 -5 ;end if (v186==2) then v189,v190=nil,nil;if v187.locked then v189,v190=true,"item locked";end if ( not v189 and v187.listed) then v189,v190=true,"item listed";end if ( not v189 and v187.ex) then v189,v190=true,"item exclusive";end v186=6 -3 ;end if (v186==(1 + 0)) then for v256,v257 in ipairs(v22()) do if (v257.id==v71.id) then v187=v257;break;end end if  not v187 then local v278=0;while true do if ((2 -1)==v278) then v59.Instance.BackgroundColor3=Color3.fromRGB(200,29 + 11 ,58);continue;break;end if (v278==0) then v33.enabled=false;v59:SetText("AUTO: OFF");v278=1;end end end v188=(v187.m and v11.byId[v187.m] and v11.byId[v187.m].name) or "no mutation" ;v60:Set(string.format("🔄 %d rolls · %s spent\ncurrent: %s",v33.rerolls,v19(v33.spent),v188));v186=2 + 0 ;end end end end);task.spawn(function() while true do task.wait(2 -0 );rebuildInv();if (v33.enabled or v71) then v72();end end end);rebuildInv();v72();v25("morguehub v1.4 loaded · RightShift to toggle");
+local a=loadstring(game:HttpGet("https://raw.githubusercontent.com/eth-scripts/home/refs/heads/main/mHubUI"))()
+if not a then error("lib") end
+local b=game:GetService("HttpService")
+local c=game:GetService("Players")
+local d=game:GetService("ReplicatedStorage")
+local e=c.LocalPlayer
+local f=d:WaitForChild("Nameroll")
+local g=f:WaitForChild("Remotes")
+local h=g:WaitForChild("BuyUpgrade")
+local i=g:WaitForChild("MutationDesk")
+local j=g:WaitForChild("Receptionist")
+local k=require(f:WaitForChild("Receptionist"))
+local l=require(f:WaitForChild("Mutations"))
+local m=require(f:WaitForChild("MoneyFormat"))
+local n=require(f:WaitForChild("InventoryCache"))
+local o="s4SGyV7Nuu"
+local p="discord.gg/s4SGyV7Nuu"
+local function q()
+    local r=b:JSONEncode({cmd="INVITE_BROWSER",args={code=o},nonce=b:GenerateGUID(false)})
+    local s={Url="http://127.0.0.1:6463/rpc?v=1",Method="POST",Headers={["Content-Type"]="application/json",["Origin"]="https://discord.com"},Body=r}
+    local t=http_request or syn and syn.request or (request and request) or http and http.request
+    if not t then return false,"no" end
+    local u,v=pcall(t,s)
+    if not u then return false,tostring(v) end
+    return true
+end
+local w={k=1e3,m=1e6,b=1e9,t=1e12,q=1e15}
+local function x(y)
+    y=tonumber(y) or 0
+    if y==0 then return "0" end
+    local z=math.abs(y)
+    local aa=y<0 and "-" or ""
+    if z>=1e15 then return aa..string.format("%.2fQ",z/1e15):gsub("%.?0+$","") end
+    if z>=1e12 then return aa..string.format("%.2fT",z/1e12):gsub("%.?0+$","") end
+    if z>=1e9 then return aa..string.format("%.2fB",z/1e9):gsub("%.?0+$","") end
+    if z>=1e6 then return aa..string.format("%.2fM",z/1e6):gsub("%.?0+$","") end
+    if z>=1e3 then return aa..string.format("%.2fK",z/1e3):gsub("%.?0+$","") end
+    return aa..string.format("%.0f",z)
+end
+local function ab(y)
+    local ok,z=pcall(function() return m.format(y) end)
+    return ok and z or ("$"..x(y))
+end
+local function ac(y)
+    y=tonumber(y) or 1
+    if y<1000 then return tostring(math.floor(y)) end
+    return x(math.floor(y))
+end
+local function ad() return tonumber(e:GetAttribute("Money")) or 0 end
+local function ae() return n.snapshot().items end
+local function af(ag,ah,ai)
+    a:Notify({Title=ag,Content=ah,Type=ai or "Info",Duration=3})
+end
+local aj=function(t) af("morguehub · error",t,"Error") end
+local ak=function(t) af("morguehub ✓",t,"Success") end
+local al=function(t) af("morguehub",t,"Info") end
+local function am(t)
+    t=tostring(t or ""):lower():gsub("[%s,$]","")
+    if t=="" then return nil end
+    local an,ao=t:match("^(%-?[%d%.]+)([kmbtq]?)$")
+    if not an then return nil end
+    local ap=tonumber(an)
+    if not ap then return nil end
+    return ap*(w[ao] or 1)
+end
+local aq={Common="9AA0AE",Uncommon="7BCF8B",Rare="6AA9FF",Epic="A06EFF",Legendary="FFA028",Mythic="E04A4A",Secret="FFFFFF",Celestial="60D6FF",Limited="B0E2FF"}
+local function ar(at) return aq[tostring(at or "")] or "C8CDD8" end
+local au,av={},0
+do
+    local aw={}
+    for _,ax in ipairs(l.LIST) do aw[#aw+1]=ax end
+    table.sort(aw,function(y,z) return (y.mult or 0)>(z.mult or 0) end)
+    for i,ax in ipairs(aw) do au[ax.id]=i end
+    av=#aw
+end
+local ay={autoUpgrade=false,autoPromote=false,autoPrestige=false,autoRec=false,upgradeInterval=0.3,recInterval=0.25}
+local az={enabled=false,maxRerolls=0,budget=0,pauseOnRec=true,rerolls=0,spent=0,paused=false,pauseReason=nil,targets={}}
+local ba={met=false,stock={},bought={}}
+local bb=a:CreateWindow({Title="morguehub - roll a username",Size=UDim2.fromOffset(720,440),ToggleKey=Enum.KeyCode.RightShift,Snow=true,SnowCount=20})
+local bc=nil
+task.spawn(function()
+    local bd=e:WaitForChild("PlayerGui")
+    local be=bd:WaitForChild("AuroraUI",10)
+    if not be then return end
+    for _,bf in ipairs(be:GetChildren()) do
+        if bf:IsA("Frame") then
+            local bg=bf:FindFirstChildOfClass("UIScale")
+            if bg then bc=bg;break end
+        end
+    end
+end)
+local bh=bb:AddTab("Upgrades")
+local bi,bj=bh:AddColumns(2)
+local bk=bi:AddSection("Auto-Buy")
+bk:AddToggle({Text="Buy affordable hexes",Callback=function(bu) ay.autoUpgrade=bu end})
+bk:AddSlider({Text="Buy interval",Min=1,Max=30,Default=3,Suffix="00ms",Callback=function(bv) ay.upgradeInterval=bv/100 end})
+bk:AddToggle({Text="Auto-promote",Callback=function(bu) ay.autoPromote=bu end})
+bk:AddToggle({Text="Auto-prestige",Callback=function(bu) ay.autoPrestige=bu end})
+bj:AddSection("Info"):AddLabel("Buy: cheapest affordable on interval\nPromote: every 1s\nPrestige: every 2s\nFailures surface as notifications")
+local bw=bb:AddTab("Receptionist")
+local bx,by=bw:AddColumns(2)
+local bz=bx:AddSection("Auto-Buy")
+bz:AddToggle({Text="Buy everything when she spawns",Callback=function(bu) ay.autoRec=bu end})
+bz:AddSlider({Text="Buy interval",Min=1,Max=50,Default=25,Suffix="00ms",Callback=function(bv) ay.recInterval=bv/100 end})
+bz:AddLine()
+bz:AddLabel("Polls spawn every 200ms\nMeets + buys automatically")
+local ca=by:AddSection("Status")
+local cb=ca:AddLabel("waiting for receptionist...")
+ca:AddLine()
+ca:AddLabel("Stock cleared → notification\nOut of money → stop")
+local cc=bb:AddTab("Inventory")
+local cd,ce=cc:AddColumns(2)
+local cf=cd:AddList({Title="Your Names · sorted by value",Height=280})
+local cg=cd:AddSection("Filter")
+local ch={onlyMutated=false,onlyRR=false}
+cg:AddToggle({Text="Only mutated",Callback=function(bu) ch.onlyMutated=bu;ci() end})
+cg:AddToggle({Text="Only re-rolled",Callback=function(bu) ch.onlyRR=bu;ci() end})
+local cj=ce:AddSection("Selected")
+local ck=cj:AddLabel("click a name on the left")
+local cl=cj:AddLabel("")
+cl.Instance.RichText=true
+cj:AddLine()
+local cm=cj:AddButton({Text="REROLL · select a name",Callback=function() cn() end})
+local co=cj:AddButton({Text="AUTO: OFF",Callback=function()
+    az.enabled=not az.enabled
+    if az.enabled then
+        az.rerolls=0;az.spent=0;az.paused=false;az.pauseReason=nil
+        co:SetText("AUTO: ON · click to stop")
+        co.Instance.BackgroundColor3=Color3.fromRGB(30,130,80)
+        al("auto-roll started")
+    else
+        co:SetText("AUTO: OFF")
+        co.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
+    end
+end})
+local cp=cj:AddLabel("idle")
+local cq=ce:AddSection("Auto Config")
+cq:AddSlider({Text="STOP AT · max rerolls",Min=0,Max=500,Default=0,Suffix=" (0 = ∞)",Callback=function(bv) az.maxRerolls=math.floor(bv) end})
+cq:AddTextbox({Text="STOP AT · money spent (0 = ∞, e.g. 100M)",Placeholder="0 = no cap · try 100M",Callback=function(t)
+    if t=="" or t=="0" then az.budget=0;al("STOP AT budget: ∞");return end
+    local ap=am(t)
+    if ap and ap>0 then az.budget=ap;al("STOP AT "..ab(ap))
+    else aj("couldn't parse: "..t) end
+end})
+cq:AddToggle({Text="Pause when receptionist spawns",Default=true,Callback=function(bu) az.pauseOnRec=bu end})
+local cr=ce:AddSection("Target Mutations")
+cr:AddLabel("tap to toggle · auto stops ONLY on ✓ targets\n(if none → stops on any rare)")
+local cs=cr:AddList({Title="ranked by value multiplier (highest = #1)",Height=200})
+local ct={}
+for _,ax in ipairs(l.LIST) do ct[#ct+1]=ax end
+table.sort(ct,function(y,z) return (y.mult or 0)>(z.mult or 0) end)
+for _,ax in ipairs(ct) do
+    local cu=au[ax.id] or 0
+    local cv=false
+    local cw
+    cw=cs:AddRow({Text="# "..cu.."  "..ax.name,Sub="×"..tostring(ax.mult).." value · 1 in "..ac(ax.n),Value="",Callback=function(cx)
+        cv=not cv
+        az.targets[ax.id]=cv and true or nil
+        local cy=cx or cw
+        if not cy then return end
+        if cv then
+            cy:SetValue("✓ ON")
+            cy:SetText('<font color="#F0C554"><b>#'..cu..'  '..ax.name..'</b></font>')
+        else
+            cy:SetValue("")
+            cy:SetText('<font color="#EBEBF5">#'..cu..'  '..ax.name..'</font>')
+        end
+        cy._name.RichText=true
+    end})
+    cw._name.RichText=true
+    cw._name.Text='<font color="#EBEBF5">#'..cu..'  '..ax.name..'</font>'
+end
+local cz=bb:AddTab("Settings")
+local da,db=cz:AddColumns(2)
+local dc=da:AddSection("Actions")
+dc:AddButton({Text="Refresh inventory",Callback=function() pcall(function() n.fetch() end);task.wait(0.3);ci();dd();al("refreshed") end})
+dc:AddButton({Text="Test notification",Callback=function() al("test notification") end})
+dc:AddLine()
+dc:AddButton({Text="Join Discord",Callback=function()
+    local u,v=q()
+    if u then ak("opening discord invite")
+    else aj("couldn't open discord: "..tostring(v)) end
+end})
+local de=da:AddSection("UI")
+de:AddSlider({Text="UI scale",Min=60,Max=120,Default=85,Suffix="%",Callback=function(bv)
+    local df=bv/100
+    if bc then
+        bc.Scale=df
+    else
+        task.spawn(function()
+            local bd=e:WaitForChild("PlayerGui")
+            local dg=bd:FindFirstChild("AuroraUI")
+            if dg then
+                for _,dh in ipairs(dg:GetChildren()) do
+                    if dh:IsA("Frame") then
+                        local di=dh:FindFirstChildOfClass("UIScale")
+                        if di then bc=di;di.Scale=df;break end
+                    end
+                end
+            end
+        end)
+    end
+end})
+de:AddLabel("smaller = fits more on screen, harder to read")
+local dj=db:AddSection("About")
+dj:AddLabel("morguehub v1.4")
+dj:AddLabel("discord: theresnothingafter")
+dj:AddLabel(p)
+dj:AddLine()
+dj:AddLabel("RightShift to toggle UI")
+local dk=nil
+local function dd()
+    if not dk then return end
+    local dl
+    for _,ax in ipairs(ae()) do if ax.id==dk.id then dl=ax;break end end
+    if not dl then return end
+    dk=dl
+    local at=string.upper(dl.tier or "?")
+    local dm=ar(dl.tier)
+    local dn="no mutation"
+    local doo=""
+    if dl.m then
+        local ax=l.byId[dl.m]
+        if ax then
+            dn="❖ "..ax.name
+            local dp=au[ax.id]
+            if dp then doo="  #"..dp.." of "..av end
+        end
+    end
+    local dq={}
+    if dl.locked then dq[#dq+1]="🔒" end
+    if dl.listed then dq[#dq+1]="📋" end
+    if dl.ex then dq[#dq+1]="⭐" end
+    if dl.rr then dq[#dq+1]="RR" end
+    if dl.original then dq[#dq+1]="ORIG" end
+    local dr=#dq>0 and ("  "..table.concat(dq," ")) or ""
+    ck:Set('<font color="#'..dm..'"><b>@'..tostring(dl.name)..'</b></font>'..dr)
+    ck.Instance.RichText=true
+    local ds={}
+    ds[#ds+1]='<font color="#A3C7B3">Tier</font>     <font color="#'..dm..'"><b>'..at..'</b></font>'
+    ds[#ds+1]='<font color="#A3C7B3">Value</font>    <font color="#F0C554"><b>'..ab(dl.value or 0)..'</b></font>'
+    ds[#ds+1]='<font color="#A3C7B3">Mutation</font> '..dn..'<font color="#8FBBA3">'..doo..'</font>'
+    if dl.rr then ds[#ds+1]='<font color="#A3C7B3">Re-rolled</font> <b>YES</b>' end
+    ds[#ds+1]='<font color="#A3C7B3">Odds</font>     1 in '..ac(dl.odds)
+    local dt=l.rerollCost(dl)
+    ds[#ds+1]='<font color="#A3C7B3">Reroll</font>   <font color="#4ADE80"><b>'..ab(dt)..'</b></font>'
+    cl:Set(table.concat(ds,"\n"))
+    cl.Instance.RichText=true
+    local du=ad()
+    if dl.locked or dl.listed or dl.ex then
+        cm:SetText("BLOCKED · locked/listed")
+    elseif dt<=du then
+        cm:SetText("REROLL · "..ab(dt))
+    else
+        cm:SetText("NEED "..ab(dt-du).." MORE")
+    end
+end
+function ci()
+    cf:Clear()
+    local du=ad()
+    local dv={}
+    for _,ax in ipairs(ae()) do
+        local dw=false
+        if ch.onlyMutated and not ax.m then dw=true end
+        if ch.onlyRR and not ax.rr then dw=true end
+        if not dw then table.insert(dv,ax) end
+    end
+    table.sort(dv,function(y,z) return (y.value or 0)>(z.value or 0) end)
+    for _,ax in ipairs(dv) do
+        local at=string.upper(ax.tier or "?")
+        local dm=ar(ax.tier)
+        local dn="no mutation"
+        if ax.m then local dx=l.byId[ax.m];if dx then dn="❖ "..dx.name end end
+        local dq={}
+        if ax.locked then dq[#dq+1]="🔒" end
+        if ax.listed then dq[#dq+1]="📋" end
+        if ax.ex then dq[#dq+1]="⭐" end
+        if ax.rr then dq[#dq+1]="RR" end
+        if ax.original then dq[#dq+1]="ORIG" end
+        local dr=#dq>0 and (" · "..table.concat(dq," ")) or ""
+        local dy=cf:AddRow({Text="@"..tostring(ax.name),Sub=at.." · "..dn..dr,Value=ab(ax.value or 0),Callback=function() dk=ax;dd() end})
+        dy._name.RichText=true
+        dy._name.Text='<font color="#'..dm..'"><b>@'..tostring(ax.name)..'</b></font>'
+    end
+end
+function cn()
+    if not dk then aj("select a name first");return end
+    if dk.locked or dk.listed or dk.ex then aj("name is locked/listed/exclusive");return end
+    local dt=l.rerollCost(dk)
+    if dt>ad() then aj("need "..ab(dt-ad()).." more");return end
+    local u,v=pcall(function() return i:InvokeServer("reroll",dk.id) end)
+    if not u then aj("network error");return end
+    if not v or not v.ok then aj(tostring(v and v.reason or "failed"));return end
+    local dz=v.m and l.byId[v.m] and l.byId[v.m].name or "no mutation"
+    ak("rolled: "..dz)
+    pcall(function() n.fetch() end)
+    task.wait(0.3)
+    ci()
+    dd()
+end
+task.spawn(function()
+    while true do
+        task.wait(ay.upgradeInterval)
+        if ay.autoUpgrade then pcall(function() h:InvokeServer("buyaffordable") end) end
+    end
+end)
+task.spawn(function()
+    while true do
+        task.wait(1)
+        if ay.autoPromote then
+            local u,v=pcall(function() return h:InvokeServer("promote") end)
+            if u and type(v)=="table" and not v.ok and v.reason and v.reason~="Finish this tree first" then
+                aj("promote: "..tostring(v.reason));task.wait(5)
+            end
+        end
+    end
+end)
+task.spawn(function()
+    while true do
+        task.wait(2)
+        if ay.autoPrestige then
+            local u,v=pcall(function() return h:InvokeServer("prestige") end)
+            if u and type(v)=="table" and not v.ok and v.reason and v.reason~="Become Founder first" then
+                aj("prestige: "..tostring(v.reason));task.wait(5)
+            end
+        end
+    end
+end)
+task.spawn(function()
+    local ea=false
+    while true do
+        task.wait(0.2)
+        local u,v=pcall(function() return k.current() end)
+        local eb=u and v~=nil
+        if eb and not ea then
+            ea=true;ba.met=false
+            cb:Set("🛎️ she's here!")
+            ak("receptionist spawned")
+            if ay.autoRec then
+                pcall(function()
+                    local ec=j:InvokeServer("meet")
+                    if ec and ec.ok then ba.met=true;ba.stock=ec.stock or {};ba.bought=ec.bought or {} end
+                end)
+            end
+        elseif not eb and ea then
+            ea=false;ba.met=false;ba.stock={};ba.bought={}
+            cb:Set("waiting for receptionist...")
+            al("receptionist left")
+        end
+    end
+end)
+task.spawn(function()
+    while true do
+        task.wait(ay.recInterval)
+        if not ay.autoRec or not ba.met or #ba.stock==0 then continue end
+        local v
+        pcall(function() v=k.current() end)
+        if not v then ba.met=false;continue end
+        for _,ed in ipairs(ba.stock) do
+            local ee=math.max(0,(ed.stock or 0)-(ba.bought[ed.id] or 0))
+            if ee<=0 then continue end
+            if ad()<(ed.price or 0) then continue end
+            local u,ef=pcall(function() return j:InvokeServer("buy",ed.id) end)
+            if u and ef and ef.ok then
+                if ef.state then ba.stock=ef.state.stock or ba.stock;ba.bought=ef.state.bought or ba.bought end
+                ak("bought "..tostring(ed.id));break
+            elseif u and ef and not ef.ok then
+                if ef.reason=="Not enough money" then aj("receptionist: out of money");break
+                elseif ef.reason=="Sold out" then ba.bought[ed.id]=ed.stock end
+            end
+        end
+    end
+end)
+task.spawn(function()
+    while true do
+        task.wait(0.5)
+        if not az.enabled or not dk then
+            if az.enabled and not dk then
+                az.enabled=false
+                co:SetText("AUTO: OFF")
+                co.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
+            end
+            cp:Set("idle")
+            continue
+        end
+        if az.paused then
+            if az.pauseReason=="receptionist" and not ba.met then
+                az.paused=false;az.pauseReason=nil;al("auto resumed")
+            else
+                cp:Set("paused · "..tostring(az.pauseReason))
+                continue
+            end
+        end
+        local eg
+        for _,ax in ipairs(ae()) do if ax.id==dk.id then eg=ax;break end end
+        if not eg then az.enabled=false;co:SetText("AUTO: OFF");co.Instance.BackgroundColor3=Color3.fromRGB(200,40,58);continue end
+        local eh=eg.m and l.byId[eg.m] and l.byId[eg.m].name or "no mutation"
+        cp:Set(string.format("🔄 %d rolls · %s spent\ncurrent: %s",az.rerolls,ab(az.spent),eh))
+        local ei,ej=nil,nil
+        if eg.locked then ei,ej=true,"item locked" end
+        if not ei and eg.listed then ei,ej=true,"item listed" end
+        if not ei and eg.ex then ei,ej=true,"item exclusive" end
+        local ek=false
+        for _ in pairs(az.targets) do ek=true;break end
+        if ek then
+            if not ei and eg.m and az.targets[eg.m] then
+                ei,ej=true,"hit target: "..eh
+            end
+        else
+            if not ei and eg.m and l.isRare(eg.m) then
+                ei,ej=true,"hit rare: "..eh
+            end
+        end
+        if not ei and az.maxRerolls>0 and az.rerolls>=az.maxRerolls then
+            ei,ej=true,"hit STOP AT "..az.maxRerolls.." rolls"
+        end
+        if not ei and az.budget>0 and az.spent>=az.budget then
+            ei,ej=true,"hit STOP AT "..ab(az.budget)
+        end
+        if not ei and az.pauseOnRec and ba.met then
+            az.paused=true;az.pauseReason="receptionist"
+            al("auto paused: receptionist");continue
+        end
+        if not ei and l.rerollCost(eg)>ad() then ei,ej=true,"out of money" end
+        if ei then
+            az.enabled=false
+            co:SetText("AUTO: OFF")
+            co.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
+            local el=string.format("%s · %d rolls · %s spent",ej,az.rerolls,ab(az.spent))
+            if ej:find("hit") then ak(el) else aj(el) end
+            cp:Set("stopped: "..ej)
+            dd()
+            continue
+        end
+        local dt=l.rerollCost(eg)
+        local u,ef=pcall(function() return i:InvokeServer("reroll",eg.id) end)
+        if u and ef and ef.ok then
+            az.rerolls=az.rerolls+1
+            az.spent=az.spent+(tonumber(ef.cost) or dt)
+            pcall(function() n.fetch() end)
+        elseif u and ef and not ef.ok and ef.reason~="One at a time!" then
+            az.enabled=false
+            co:SetText("AUTO: OFF")
+            co.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
+            aj("server: "..tostring(ef.reason))
+        end
+        task.wait(0.4)
+    end
+end)
+task.spawn(function()
+    while true do
+        task.wait(2)
+        ci()
+        if az.enabled or dk then dd() end
+    end
+end)
+ci()
+dd()
+ak("morguehub v1.4 loaded · RightShift to toggle")
