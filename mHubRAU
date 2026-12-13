@@ -1,459 +1,1281 @@
-local a=loadstring(game:HttpGet("https://raw.githubusercontent.com/eth-scripts/home/refs/heads/main/mHubUI"))()
-if not a then error("lib") end
-local b=game:GetService("HttpService")
-local c=game:GetService("Players")
-local d=game:GetService("ReplicatedStorage")
-local e=c.LocalPlayer
-local f=d:WaitForChild("Nameroll")
-local g=f:WaitForChild("Remotes")
-local h=g:WaitForChild("BuyUpgrade")
-local i=g:WaitForChild("MutationDesk")
-local j=g:WaitForChild("Receptionist")
-local k=require(f:WaitForChild("Receptionist"))
-local l=require(f:WaitForChild("Mutations"))
-local m=require(f:WaitForChild("MoneyFormat"))
-local n=require(f:WaitForChild("InventoryCache"))
-local o="s4SGyV7Nuu"
-local p="discord.gg/s4SGyV7Nuu"
-local function q()
-    local r=b:JSONEncode({cmd="INVITE_BROWSER",args={code=o},nonce=b:GenerateGUID(false)})
-    local s={Url="http://127.0.0.1:6463/rpc?v=1",Method="POST",Headers={["Content-Type"]="application/json",["Origin"]="https://discord.com"},Body=r}
-    local t=http_request or syn and syn.request or (request and request) or http and http.request
-    if not t then return false,"no" end
-    local u,v=pcall(t,s)
-    if not u then return false,tostring(v) end
+-- morguehub v1.6
+-- discord: theresnothingafter
+-- discord link: discord.gg/s4SGyV7Nuu
+
+local Morgue = loadstring(game:HttpGet("https://raw.githubusercontent.com/eth-scripts/home/refs/heads/main/mHubUI"))()
+if not Morgue then error("failed to load morguehub UI library") end
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local LP = Players.LocalPlayer
+local Nameroll = RS:WaitForChild("Nameroll")
+local Remotes = Nameroll:WaitForChild("Remotes")
+
+local BuyUpgrade = Remotes:WaitForChild("BuyUpgrade")
+local MutationDesk = Remotes:WaitForChild("MutationDesk")
+local ReceptionistRemote = Remotes:WaitForChild("Receptionist")
+local PotionShopRemote = Remotes:WaitForChild("PotionShop")
+local ItemAction = Remotes:WaitForChild("ItemAction")
+local Trade = Remotes:WaitForChild("Trade")
+
+local Receptionist = require(Nameroll:WaitForChild("Receptionist"))
+local Mutations = require(Nameroll:WaitForChild("Mutations"))
+local MoneyFormat = require(Nameroll:WaitForChild("MoneyFormat"))
+local InventoryCache = require(Nameroll:WaitForChild("InventoryCache"))
+local Items = require(Nameroll:WaitForChild("Items"))
+local Words = require(Nameroll:WaitForChild("Words"))
+local Config = require(Nameroll:WaitForChild("Config"))
+
+local DISCORD_CODE = "s4SGyV7Nuu"
+local DISCORD_URL = "discord.gg/s4SGyV7Nuu"
+
+local function joinDiscord()
+    local body = HttpService:JSONEncode({cmd="INVITE_BROWSER",args={code=DISCORD_CODE},nonce=HttpService:GenerateGUID(false)})
+    local opts = {Url="http://127.0.0.1:6463/rpc?v=1",Method="POST",Headers={["Content-Type"]="application/json",["Origin"]="https://discord.com"},Body=body}
+    local attempt = http_request or syn and syn.request or (request and request) or http and http.request
+    if not attempt then return false,"no http.request" end
+    local ok,res = pcall(attempt,opts)
+    if not ok then return false,tostring(res) end
     return true
 end
-local w={k=1e3,m=1e6,b=1e9,t=1e12,q=1e15}
-local function x(y)
-    y=tonumber(y) or 0
-    if y==0 then return "0" end
-    local z=math.abs(y)
-    local aa=y<0 and "-" or ""
-    if z>=1e15 then return aa..string.format("%.2fQ",z/1e15):gsub("%.?0+$","") end
-    if z>=1e12 then return aa..string.format("%.2fT",z/1e12):gsub("%.?0+$","") end
-    if z>=1e9 then return aa..string.format("%.2fB",z/1e9):gsub("%.?0+$","") end
-    if z>=1e6 then return aa..string.format("%.2fM",z/1e6):gsub("%.?0+$","") end
-    if z>=1e3 then return aa..string.format("%.2fK",z/1e3):gsub("%.?0+$","") end
-    return aa..string.format("%.0f",z)
+
+local SUF = {k=1e3,m=1e6,b=1e9,t=1e12,q=1e15}
+local function fmtCompact(n)
+    n=tonumber(n) or 0
+    if n==0 then return "0" end
+    local abs=math.abs(n)
+    local sign=n<0 and "-" or ""
+    if abs>=1e15 then return sign..string.format("%.2fQ",abs/1e15):gsub("%.?0+$","") end
+    if abs>=1e12 then return sign..string.format("%.2fT",abs/1e12):gsub("%.?0+$","") end
+    if abs>=1e9 then return sign..string.format("%.2fB",abs/1e9):gsub("%.?0+$","") end
+    if abs>=1e6 then return sign..string.format("%.2fM",abs/1e6):gsub("%.?0+$","") end
+    if abs>=1e3 then return sign..string.format("%.2fK",abs/1e3):gsub("%.?0+$","") end
+    return sign..string.format("%.0f",abs)
 end
-local function ab(y)
-    local ok,z=pcall(function() return m.format(y) end)
-    return ok and z or ("$"..x(y))
+local function fmtMoney(n)
+    local ok,s = pcall(function() return MoneyFormat.format(n) end)
+    return ok and s or ("$"..fmtCompact(n))
 end
-local function ac(y)
-    y=tonumber(y) or 1
-    if y<1000 then return tostring(math.floor(y)) end
-    return x(math.floor(y))
+local function fmtOdds(n)
+    n=tonumber(n) or 1
+    if n<1000 then return tostring(math.floor(n)) end
+    return fmtCompact(math.floor(n))
 end
-local function ad() return tonumber(e:GetAttribute("Money")) or 0 end
-local function ae() return n.snapshot().items end
-local function af(ag,ah,ai)
-    a:Notify({Title=ag,Content=ah,Type=ai or "Info",Duration=3})
+local function money() return tonumber(LP:GetAttribute("Money")) or 0 end
+local function items() return InventoryCache.snapshot().items end
+local function notify(title,content,type)
+    Morgue:Notify({Title=title,Content=content,Type=type or "Info",Duration=3})
 end
-local aj=function(t) af("morguehub · error",t,"Error") end
-local ak=function(t) af("morguehub ✓",t,"Success") end
-local al=function(t) af("morguehub",t,"Info") end
-local function am(t)
-    t=tostring(t or ""):lower():gsub("[%s,$]","")
-    if t=="" then return nil end
-    local an,ao=t:match("^(%-?[%d%.]+)([kmbtq]?)$")
-    if not an then return nil end
-    local ap=tonumber(an)
-    if not ap then return nil end
-    return ap*(w[ao] or 1)
+local notifyError=function(t) notify("morguehub · error",t,"Error") end
+local notifySuccess=function(t) notify("morguehub ✓",t,"Success") end
+local notifyInfo=function(t) notify("morguehub",t,"Info") end
+local function parseCompact(s)
+    s=tostring(s or ""):lower():gsub("[%s,$]","")
+    if s=="" then return nil end
+    local num,suf=s:match("^(%-?[%d%.]+)([kmbtq]?)$")
+    if not num then return nil end
+    local n=tonumber(num)
+    if not n then return nil end
+    return n*(SUF[suf] or 1)
 end
-local aq={Common="9AA0AE",Uncommon="7BCF8B",Rare="6AA9FF",Epic="A06EFF",Legendary="FFA028",Mythic="E04A4A",Secret="FFFFFF",Celestial="60D6FF",Limited="B0E2FF"}
-local function ar(at) return aq[tostring(at or "")] or "C8CDD8" end
-local au,av={},0
+
+local TIER_HEX = {Common="9AA0AE",Uncommon="7BCF8B",Rare="6AA9FF",Epic="A06EFF",Legendary="FFA028",Mythic="E04A4A",Secret="FFFFFF",Celestial="60D6FF",Limited="B0E2FF"}
+local function tierColor(tier) return TIER_HEX[tostring(tier or "")] or "C8CDD8" end
+
+local MUT_RANK, MUT_TOTAL = {}, 0
 do
-    local aw={}
-    for _,ax in ipairs(l.LIST) do aw[#aw+1]=ax end
-    table.sort(aw,function(y,z) return (y.mult or 0)>(z.mult or 0) end)
-    for i,ax in ipairs(aw) do au[ax.id]=i end
-    av=#aw
+    local arr = {}
+    for _,m in ipairs(Mutations.LIST) do arr[#arr+1]=m end
+    table.sort(arr,function(a,b) return (a.mult or 0)>(b.mult or 0) end)
+    for i,m in ipairs(arr) do MUT_RANK[m.id]=i end
+    MUT_TOTAL=#arr
 end
-local ay={autoUpgrade=false,autoPromote=false,autoPrestige=false,autoRec=false,upgradeInterval=0.3,recInterval=0.25}
-local az={enabled=false,maxRerolls=0,budget=0,pauseOnRec=true,rerolls=0,spent=0,paused=false,pauseReason=nil,targets={}}
-local ba={met=false,stock={},bought={}}
-local bb=a:CreateWindow({Title="morguehub - roll a username",Size=UDim2.fromOffset(720,440),ToggleKey=Enum.KeyCode.RightShift,Snow=true,SnowCount=20})
-local bc=nil
+
+local state = { autoUpgrade=false,autoPromote=false,autoPrestige=false,autoRec=false,upgradeInterval=0.3,recInterval=0.25 }
+local autoCfg = { enabled=false,maxRerolls=0,budget=0,pauseOnRec=true,rerolls=0,spent=0,paused=false,pauseReason=nil,targets={} }
+local recState = { met=false,stock={},bought={} }
+local vending = {
+    autoBuy=false, pollInterval=30,
+    tiers={[1]=true,[2]=true,[3]=true,[4]=true},
+    boughtCount=0, spentTotal=0, recent={}, lastPoll=0, endsAt=0, stock={}, bought={}, lastRestock=0,
+}
+local merge = {
+    autoMerge=false, interval=0.3, maxTier=4,
+    mergeCount=0, recent={}, lastPoll=0, counts={},
+}
+
+local function lc(s) return tostring(s or ""):lower() end
+
+local function isEnglish(n, allowLeet)
+    local l = lc(n)
+    if Words.set[l] then return true end
+    if allowLeet then
+        local u = Words.unleet(l)
+        if u and Words.set[u] then return true end
+    end
+    return false
+end
+
+local function isFeatured(n, allowLeet)
+    local l = lc(n)
+    if Words.featured[l] then return true end
+    if allowLeet then
+        local u = Words.unleet(l)
+        if u and Words.featured[u] then return true end
+    end
+    return false
+end
+
+local function parseListStr(s)
+    local out = {}
+    for tok in tostring(s or ""):gmatch("[^,;%s]+") do
+        tok = lc(tok)
+        if tok ~= "" then out[tok] = true end
+    end
+    return out
+end
+
+local function setToStr(set)
+    local arr = {}
+    for k in pairs(set) do arr[#arr+1] = k end
+    table.sort(arr)
+    return table.concat(arr, ", ")
+end
+
+local sniper = {
+    active       = false,
+    dryRun       = true,
+    pollInterval = 1.5,
+    moneyFloor   = 0,
+    lastPoll     = 0,
+    inFlight     = false,
+    seen         = {},
+    skipReasons  = {},
+    lastBuyAt    = 0,
+    buyCooldown  = 4,
+    stats        = { bought=0, spent=0, matched=0, skipped=0, errors=0 },
+    recent       = {},
+    global = { allowLeet=true, allowUnderscore=false, minLen=3, maxLen=10 },
+    tiers  = {},
+}
+
+do
+    local list = (Config and Config.RARITY_TIERS) or {}
+    for _, v in ipairs(list) do
+        if v.name then
+            sniper.tiers[v.name] = {
+                enabled   = false,
+                origOnly  = false,
+                budget    = 0,
+                mode      = "english",
+                wl        = {},
+                bl        = {},
+            }
+        end
+    end
+    if next(sniper.tiers) == nil then
+        for _, t in ipairs({"Common","Uncommon","Rare","Epic","Legendary","Mythic","Secret","Celestial"}) do
+            sniper.tiers[t] = { enabled=false, origOnly=false, budget=0, mode="english", wl={}, bl={} }
+        end
+    end
+end
+
+local function namePassesFilters(n, cfg)
+    local g = sniper.global
+    local l = lc(n)
+
+    if #l < g.minLen then return false, "short" end
+    if #l > g.maxLen then return false, "long" end
+
+    if cfg.wl[l] then return true, "whitelist" end
+    if cfg.bl[l] then return false, "blacklist" end
+
+    local hasUnderscore = l:find("_") ~= nil
+    if hasUnderscore then
+        if not g.allowUnderscore then return false, "underscore" end
+        local parts = {}
+        for p in l:gmatch("[^_]+") do parts[#parts+1] = p end
+        if #parts == 0 then return false, "empty" end
+        for _, p in ipairs(parts) do
+            if #p < g.minLen then return false, "part-short" end
+            if p:find("[^%a]") then return false, "part-nonalpha" end
+        end
+        if cfg.mode == "english" then
+            for _, p in ipairs(parts) do
+                if not isEnglish(p, g.allowLeet) then return false, "not-english" end
+            end
+            return true, "english-parts"
+        elseif cfg.mode == "featured" then
+            for _, p in ipairs(parts) do
+                if not isFeatured(p, g.allowLeet) then return false, "not-featured" end
+            end
+            return true, "featured-parts"
+        elseif cfg.mode == "any" then
+            return true, "any"
+        end
+        return false, "custom-miss"
+    end
+
+    if l:find("[^%a]") then return false, "nonalpha" end
+
+    if cfg.mode == "any" then return true, "any" end
+    if cfg.mode == "english" then return isEnglish(l, g.allowLeet), "english" end
+    if cfg.mode == "featured" then return isFeatured(l, g.allowLeet), "featured" end
+    if cfg.mode == "custom" then return false, "custom-miss" end
+    return false, "unknown"
+end
+
+local win = Morgue:CreateWindow({
+    Title="morguehub - roll a username",
+    Size=UDim2.fromOffset(720,440),
+    ToggleKey=Enum.KeyCode.RightShift,
+    Snow=true,
+    SnowCount=20,
+})
+
+local mainScale=nil
 task.spawn(function()
-    local bd=e:WaitForChild("PlayerGui")
-    local be=bd:WaitForChild("AuroraUI",10)
-    if not be then return end
-    for _,bf in ipairs(be:GetChildren()) do
-        if bf:IsA("Frame") then
-            local bg=bf:FindFirstChildOfClass("UIScale")
-            if bg then bc=bg;break end
+    local pg=LP:WaitForChild("PlayerGui")
+    local gui=pg:WaitForChild("AuroraUI",10)
+    if not gui then return end
+    for _,v in ipairs(gui:GetChildren()) do
+        if v:IsA("Frame") then
+            local s=v:FindFirstChildOfClass("UIScale")
+            if s then mainScale=s;break end
         end
     end
 end)
-local bh=bb:AddTab("Upgrades")
-local bi,bj=bh:AddColumns(2)
-local bk=bi:AddSection("Auto-Buy")
-bk:AddToggle({Text="Buy affordable hexes",Callback=function(bu) ay.autoUpgrade=bu end})
-bk:AddSlider({Text="Buy interval",Min=1,Max=30,Default=3,Suffix="00ms",Callback=function(bv) ay.upgradeInterval=bv/100 end})
-bk:AddToggle({Text="Auto-promote",Callback=function(bu) ay.autoPromote=bu end})
-bk:AddToggle({Text="Auto-prestige",Callback=function(bu) ay.autoPrestige=bu end})
-bj:AddSection("Info"):AddLabel("Buy: cheapest affordable on interval\nPromote: every 1s\nPrestige: every 2s\nFailures surface as notifications")
-local bw=bb:AddTab("Receptionist")
-local bx,by=bw:AddColumns(2)
-local bz=bx:AddSection("Auto-Buy")
-bz:AddToggle({Text="Buy everything when she spawns",Callback=function(bu) ay.autoRec=bu end})
-bz:AddSlider({Text="Buy interval",Min=1,Max=50,Default=25,Suffix="00ms",Callback=function(bv) ay.recInterval=bv/100 end})
-bz:AddLine()
-bz:AddLabel("Polls spawn every 200ms\nMeets + buys automatically")
-local ca=by:AddSection("Status")
-local cb=ca:AddLabel("waiting for receptionist...")
-ca:AddLine()
-ca:AddLabel("Stock cleared → notification\nOut of money → stop")
-local cc=bb:AddTab("Inventory")
-local cd,ce=cc:AddColumns(2)
-local cf=cd:AddList({Title="Your Names · sorted by value",Height=280})
-local cg=cd:AddSection("Filter")
-local ch={onlyMutated=false,onlyRR=false}
-cg:AddToggle({Text="Only mutated",Callback=function(bu) ch.onlyMutated=bu;ci() end})
-cg:AddToggle({Text="Only re-rolled",Callback=function(bu) ch.onlyRR=bu;ci() end})
-local cj=ce:AddSection("Selected")
-local ck=cj:AddLabel("click a name on the left")
-local cl=cj:AddLabel("")
-cl.Instance.RichText=true
-cj:AddLine()
-local cm=cj:AddButton({Text="REROLL · select a name",Callback=function() cn() end})
-local co=cj:AddButton({Text="AUTO: OFF",Callback=function()
-    az.enabled=not az.enabled
-    if az.enabled then
-        az.rerolls=0;az.spent=0;az.paused=false;az.pauseReason=nil
-        co:SetText("AUTO: ON · click to stop")
-        co.Instance.BackgroundColor3=Color3.fromRGB(30,130,80)
-        al("auto-roll started")
+
+local upTab=win:AddTab("Upgrades")
+local upL,upR=upTab:AddColumns(2)
+local buySec=upL:AddSection("Auto-Buy")
+buySec:AddToggle({Text="Buy affordable hexes",Callback=function(b) state.autoUpgrade=b end})
+buySec:AddSlider({Text="Buy interval",Min=1,Max=30,Default=3,Suffix="00ms",Callback=function(v) state.upgradeInterval=v/100 end})
+buySec:AddToggle({Text="Auto-promote",Callback=function(b) state.autoPromote=b end})
+buySec:AddToggle({Text="Auto-prestige",Callback=function(b) state.autoPrestige=b end})
+local upInfo=upR:AddSection("Info")
+upInfo:AddLabel("Buy: cheapest affordable on interval\nPromote: every 1s\nPrestige: every 2s")
+
+local recTab=win:AddTab("Receptionist")
+local recL,recR=recTab:AddColumns(2)
+local recSec=recL:AddSection("Auto-Buy")
+recSec:AddToggle({Text="Buy everything when she spawns",Callback=function(b) state.autoRec=b end})
+recSec:AddSlider({Text="Buy interval",Min=1,Max=50,Default=25,Suffix="00ms",Callback=function(v) state.recInterval=v/100 end})
+recSec:AddLine()
+recSec:AddLabel("Polls spawn every 200ms\nMeets + buys automatically")
+local recStatusSec=recR:AddSection("Status")
+local recStatus=recStatusSec:AddLabel("waiting for receptionist...")
+
+local invTab=win:AddTab("Inventory")
+local invL,invR=invTab:AddColumns(2)
+local invList=invL:AddList({Title="Your Names · sorted by value",Height=280})
+local filterSec=invL:AddSection("Filter")
+local searchState={onlyMutated=false,onlyRR=false}
+filterSec:AddToggle({Text="Only mutated",Callback=function(b) searchState.onlyMutated=b;rebuildInv() end})
+filterSec:AddToggle({Text="Only re-rolled",Callback=function(b) searchState.onlyRR=b;rebuildInv() end})
+
+local detSec=invR:AddSection("Selected")
+local detName=detSec:AddLabel("click a name on the left")
+local detInfo=detSec:AddLabel("")
+detInfo.Instance.RichText=true
+detSec:AddLine()
+local rerollBtn=detSec:AddButton({Text="REROLL · select a name",Callback=function() doReroll() end})
+local autoBtn=detSec:AddButton({Text="AUTO: OFF",Callback=function()
+    autoCfg.enabled=not autoCfg.enabled
+    if autoCfg.enabled then
+        autoCfg.rerolls=0;autoCfg.spent=0;autoCfg.paused=false;autoCfg.pauseReason=nil
+        if autoBtn.Instance then autoBtn.Instance.Text="AUTO: ON · click to stop" end
+        if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(30,130,80) end
+        notifyInfo("auto-roll started")
     else
-        co:SetText("AUTO: OFF")
-        co.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
+        if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
+        if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
     end
 end})
-local cp=cj:AddLabel("idle")
-local cq=ce:AddSection("Auto Config")
-cq:AddSlider({Text="STOP AT · max rerolls",Min=0,Max=500,Default=0,Suffix=" (0 = ∞)",Callback=function(bv) az.maxRerolls=math.floor(bv) end})
-cq:AddTextbox({Text="STOP AT · money spent (0 = ∞, e.g. 100M)",Placeholder="0 = no cap · try 100M",Callback=function(t)
-    if t=="" or t=="0" then az.budget=0;al("STOP AT budget: ∞");return end
-    local ap=am(t)
-    if ap and ap>0 then az.budget=ap;al("STOP AT "..ab(ap))
-    else aj("couldn't parse: "..t) end
+local autoStats=detSec:AddLabel("idle")
+
+local cfgSec=invR:AddSection("Auto Config")
+cfgSec:AddSlider({Text="STOP AT · max rerolls",Min=0,Max=500,Default=0,Suffix=" (0 = ∞)",Callback=function(v) autoCfg.maxRerolls=math.floor(v) end})
+cfgSec:AddTextbox({Text="STOP AT · money spent (0 = ∞)",Placeholder="0 = no cap · try 100M",Callback=function(text)
+    if text=="" or text=="0" then autoCfg.budget=0;notifyInfo("STOP AT budget: ∞");return end
+    local n=parseCompact(text)
+    if n and n>0 then autoCfg.budget=n;notifyInfo("STOP AT "..fmtMoney(n))
+    else notifyError("couldn't parse: "..text) end
 end})
-cq:AddToggle({Text="Pause when receptionist spawns",Default=true,Callback=function(bu) az.pauseOnRec=bu end})
-local cr=ce:AddSection("Target Mutations")
-cr:AddLabel("tap to toggle · auto stops ONLY on ✓ targets\n(if none → stops on any rare)")
-local cs=cr:AddList({Title="ranked by value multiplier (highest = #1)",Height=200})
-local ct={}
-for _,ax in ipairs(l.LIST) do ct[#ct+1]=ax end
-table.sort(ct,function(y,z) return (y.mult or 0)>(z.mult or 0) end)
-for _,ax in ipairs(ct) do
-    local cu=au[ax.id] or 0
-    local cv=false
-    local cw
-    cw=cs:AddRow({Text="# "..cu.."  "..ax.name,Sub="×"..tostring(ax.mult).." value · 1 in "..ac(ax.n),Value="",Callback=function(cx)
-        cv=not cv
-        az.targets[ax.id]=cv and true or nil
-        local cy=cx or cw
-        if not cy then return end
-        if cv then
-            cy:SetValue("✓ ON")
-            cy:SetText('<font color="#F0C554"><b>#'..cu..'  '..ax.name..'</b></font>')
+cfgSec:AddToggle({Text="Pause when receptionist spawns",Default=true,Callback=function(b) autoCfg.pauseOnRec=b end})
+
+local targetsSec=invR:AddSection("Target Mutations")
+targetsSec:AddLabel("tap to toggle · auto stops ONLY on ✓ targets")
+local targetList=targetsSec:AddList({Title="ranked by value multiplier",Height=200})
+local targetRows={}
+for _,m in ipairs(Mutations.LIST) do targetRows[#targetRows+1]=m end
+table.sort(targetRows,function(a,b) return (a.mult or 0)>(b.mult or 0) end)
+for _,m in ipairs(targetRows) do
+    local rank=MUT_RANK[m.id] or 0
+    local isChecked=false
+    local row
+    row=targetList:AddRow({Text="# "..rank.."  "..m.name,Sub="×"..tostring(m.mult).." value · 1 in "..fmtOdds(m.n),Value="",Callback=function(self_row)
+        isChecked=not isChecked
+        autoCfg.targets[m.id]=isChecked and true or nil
+        local r=self_row or row
+        if not r then return end
+        if isChecked then
+            r:SetValue("✓ ON")
+            r:SetText('<font color="#F0C554"><b>#'..rank..'  '..m.name..'</b></font>')
         else
-            cy:SetValue("")
-            cy:SetText('<font color="#EBEBF5">#'..cu..'  '..ax.name..'</font>')
+            r:SetValue("")
+            r:SetText('<font color="#EBEBF5">#'..rank..'  '..m.name..'</font>')
         end
-        cy._name.RichText=true
+        r._name.RichText=true
     end})
-    cw._name.RichText=true
-    cw._name.Text='<font color="#EBEBF5">#'..cu..'  '..ax.name..'</font>'
+    row._name.RichText=true
+    row._name.Text='<font color="#EBEBF5">#'..rank..'  '..m.name..'</font>'
 end
-local cz=bb:AddTab("Settings")
-local da,db=cz:AddColumns(2)
-local dc=da:AddSection("Actions")
-dc:AddButton({Text="Refresh inventory",Callback=function() pcall(function() n.fetch() end);task.wait(0.3);ci();dd();al("refreshed") end})
-dc:AddButton({Text="Test notification",Callback=function() al("test notification") end})
-dc:AddLine()
-dc:AddButton({Text="Join Discord",Callback=function()
-    local u,v=q()
-    if u then ak("opening discord invite")
-    else aj("couldn't open discord: "..tostring(v)) end
-end})
-local de=da:AddSection("UI")
-de:AddSlider({Text="UI scale",Min=60,Max=120,Default=85,Suffix="%",Callback=function(bv)
-    local df=bv/100
-    if bc then
-        bc.Scale=df
+
+local vendingTab=win:AddTab("Auto-Vending")
+local vnL,vnR=vendingTab:AddColumns(2)
+
+local vnCtrlSec=vnL:AddSection("Auto-Buy")
+vnCtrlSec:AddToggle({Text="Buy everything on restock",Default=false,Callback=function(b)
+    vending.autoBuy=b
+    if b then
+        vending.boughtCount=0; vending.spentTotal=0; vending.recent={}
+        notifyInfo("vending auto-buy started")
     else
-        task.spawn(function()
-            local bd=e:WaitForChild("PlayerGui")
-            local dg=bd:FindFirstChild("AuroraUI")
-            if dg then
-                for _,dh in ipairs(dg:GetChildren()) do
-                    if dh:IsA("Frame") then
-                        local di=dh:FindFirstChildOfClass("UIScale")
-                        if di then bc=di;di.Scale=df;break end
+        notifyInfo("vending auto-buy stopped")
+    end
+end})
+vnCtrlSec:AddSlider({Text="Poll interval",Min=10,Max=120,Default=30,Suffix="s",Callback=function(v) vending.pollInterval=math.floor(v) end})
+vnCtrlSec:AddLine()
+vnCtrlSec:AddLabel("Filters (unchecked = skip buying)")
+vnCtrlSec:AddToggle({Text="Tier 1 potions ($750)",Default=true,Callback=function(b) vending.tiers[1]=b end})
+vnCtrlSec:AddToggle({Text="Tier 2 potions ($12K)",Default=true,Callback=function(b) vending.tiers[2]=b end})
+vnCtrlSec:AddToggle({Text="Tier 3 potions ($250K)",Default=true,Callback=function(b) vending.tiers[3]=b end})
+vnCtrlSec:AddToggle({Text="Tier 4 potions ($6M)",Default=true,Callback=function(b) vending.tiers[4]=b end})
+
+local vnStatSec=vnR:AddSection("Session Stats")
+local vnStats=vnStatSec:AddLabel("idle · not polling")
+vnStatSec:AddLine()
+local vnRestock=vnStatSec:AddLabel("restock: unknown")
+
+local vnListSec=vnR:AddSection("Recent Purchases")
+local vnList=vnListSec:AddList({Title="last 20 bought",Height=200})
+
+local mergeTab=win:AddTab("Merge")
+local mL,mR=mergeTab:AddColumns(2)
+
+local mCtrlSec=mL:AddSection("Auto-Merge")
+mCtrlSec:AddToggle({Text="Auto-merge everything",Default=false,Callback=function(b)
+    merge.autoMerge=b
+    if b then notifyInfo("auto-merge started") else notifyInfo("auto-merge stopped") end
+end})
+mCtrlSec:AddSlider({Text="Interval",Min=100,Max=1000,Default=300,Suffix="ms",Callback=function(v) merge.interval=v/1000 end})
+mCtrlSec:AddSlider({Text="Max output tier",Min=1,Max=4,Default=4,Suffix=" (4 = merge all)",Callback=function(v) merge.maxTier=math.floor(v) end})
+mCtrlSec:AddLine()
+mCtrlSec:AddButton({Text="Merge All Now (one-shot)",Callback=function()
+    task.spawn(function()
+        local ok,res = pcall(function() return ItemAction:InvokeServer("get") end)
+        if not ok or type(res)~="table" then notifyError("get failed");return end
+        local merged = 0
+        for id,qty in pairs(res.counts or {}) do
+            local dst = Items.FUSE[id]
+            if dst and qty >= Items.FUSE_COST then
+                local it = Items.byId[id]
+                local dstIt = Items.byId[dst]
+                if it and it.tier and it.tier <= merge.maxTier then
+                    local ok2,fuse = pcall(function() return ItemAction:InvokeServer("fuse",id) end)
+                    if ok2 and fuse and fuse.ok then
+                        merged = merged + 1
+                        merge.mergeCount = merge.mergeCount + 1
+                        table.insert(merge.recent,1,{from=it.name,to=dstIt and dstIt.name or "?",at=os.clock()})
+                        if #merge.recent>20 then table.remove(merge.recent) end
                     end
+                    task.wait(merge.interval)
                 end
             end
-        end)
-    end
+        end
+        if merged>0 then notifySuccess("merged "..merged.." items") else notifyInfo("nothing to merge") end
+        rebuildMerge()
+    end)
 end})
-de:AddLabel("smaller = fits more on screen, harder to read")
-local dj=db:AddSection("About")
-dj:AddLabel("morguehub v1.4")
-dj:AddLabel("discord: theresnothingafter")
-dj:AddLabel(p)
-dj:AddLine()
-dj:AddLabel("RightShift to toggle UI")
-local dk=nil
-local function dd()
-    if not dk then return end
-    local dl
-    for _,ax in ipairs(ae()) do if ax.id==dk.id then dl=ax;break end end
-    if not dl then return end
-    dk=dl
-    local at=string.upper(dl.tier or "?")
-    local dm=ar(dl.tier)
-    local dn="no mutation"
-    local doo=""
-    if dl.m then
-        local ax=l.byId[dl.m]
-        if ax then
-            dn="❖ "..ax.name
-            local dp=au[ax.id]
-            if dp then doo="  #"..dp.." of "..av end
+
+local mStatSec=mR:AddSection("Session Stats")
+local mStats=mStatSec:AddLabel("total merges: 0 · idle")
+mStatSec:AddLine()
+
+local mReadySec=mR:AddSection("Ready to Merge (10+)")
+local mReadyList=mReadySec:AddList({Title="can fuse now",Height=120})
+
+local mCloseSec=mR:AddSection("Close to Merge (9/10)")
+local mCloseList=mCloseSec:AddList({Title="one away",Height=100})
+
+local mRecentSec=mR:AddSection("Recent Merges")
+local mRecentList=mRecentSec:AddList({Title="last 20",Height=140})
+
+local snTab = win:AddTab("Market Sniper")
+local snL, snR = snTab:AddColumns(2)
+
+local function safeSetText(obj, txt)
+    if not obj then return end
+    local target = obj.Instance or obj
+    if target and target.Text ~= nil then
+        pcall(function() target.Text = txt end)
+    end
+end
+local function safeSetColor(obj, c)
+    if not obj then return end
+    local target = obj.Instance or obj
+    if target and target.BackgroundColor3 ~= nil then
+        pcall(function() target.BackgroundColor3 = c end)
+    end
+end
+
+local snCtrl = snL:AddSection("Controls")
+local snStats = snCtrl:AddLabel("bought: 0 · spent: $0\nmatched: 0 · skipped: 0 · errors: 0")
+
+local function paintSniperStats()
+    local s = sniper.stats
+    snStats:Set(string.format("bought: %d · spent: %s\nmatched: %d · skipped: %d · errors: %d",
+        s.bought, fmtMoney(s.spent), s.matched, s.skipped, s.errors))
+end
+
+local snRunBtn
+snRunBtn = snCtrl:AddButton({Text="SNIPER: OFF", Callback=function()
+    sniper.active = not sniper.active
+    safeSetText(snRunBtn, sniper.active and "SNIPER: ON · click to stop" or "SNIPER: OFF")
+    safeSetColor(snRunBtn, sniper.active and Color3.fromRGB(30,130,80) or Color3.fromRGB(200,40,58))
+    notifyInfo("market sniper "..(sniper.active and "ON" or "OFF")..(sniper.active and sniper.dryRun and " · DRY RUN" or ""))
+end})
+
+local snDryBtn
+snDryBtn = snCtrl:AddButton({Text="DRY RUN: ON · no buys fired", Callback=function()
+    sniper.dryRun = not sniper.dryRun
+    safeSetText(snDryBtn, sniper.dryRun and "DRY RUN: ON · no buys fired" or "DRY RUN: OFF · LIVE FIRE")
+    safeSetColor(snDryBtn, sniper.dryRun and Color3.fromRGB(60,90,140) or Color3.fromRGB(200,120,40))
+    notifyInfo(sniper.dryRun and "dry run ON" or "dry run OFF — LIVE")
+end})
+safeSetColor(snDryBtn, Color3.fromRGB(60,90,140))
+
+snCtrl:AddSlider({Text="Poll interval (x100ms)",Min=10,Max=50,Default=15,
+    Callback=function(v) sniper.pollInterval = v/10 end})
+
+snCtrl:AddTextbox({Text="Stop at (x) money (0 = off)",Placeholder="0 or 500B, 1T, 1q",
+    Callback=function(t)
+        if t=="" or t=="0" then sniper.moneyFloor=0;notifyInfo("money floor off");return end
+        local n=parseCompact(t)
+        if n and n>0 then sniper.moneyFloor=n;notifyInfo("money floor "..fmtMoney(n))
+        else notifyError("couldn't parse: "..t) end
+    end})
+
+local snGlob = snL:AddSection("Global Name Rules")
+snGlob:AddToggle({Text="Allow leetspeak",Default=true,Callback=function(b) sniper.global.allowLeet=b end})
+snGlob:AddToggle({Text="Allow underscores",Default=false,Callback=function(b) sniper.global.allowUnderscore=b end})
+snGlob:AddSlider({Text="Min length",Min=2,Max=10,Default=3,Callback=function(v) sniper.global.minLen=math.floor(v) end})
+snGlob:AddSlider({Text="Max length",Min=3,Max=20,Default=10,Callback=function(v) sniper.global.maxLen=math.floor(v) end})
+
+local snRecentSec = snL:AddSection("Recent Snipes")
+local snRecentList = snRecentSec:AddList({Title="last 15",Height=140})
+
+local function rebuildSniperRecent()
+    snRecentList:Clear()
+    for i=1, math.min(15, #sniper.recent) do
+        local r = sniper.recent[i]
+        snRecentList:AddRow({
+            Text = "@"..tostring(r.name),
+            Sub = tostring(r.tier).." · "..(r.orig and "ORIG · " or "")..(r.dry and "would buy" or "bought"),
+            Value = fmtMoney(r.price),
+        })
+    end
+end
+
+local snTierSec = snR:AddSection("Per-Tier Config")
+snTierSec:AddLabel("click a tier to edit it below")
+local tierList = snTierSec:AddList({Title="tier · mode · budget",Height=200})
+local activeTier = nil
+
+local editSec = snR:AddSection("Tier Editor")
+local editTitle = editSec:AddLabel("select a tier above")
+local editState = editSec:AddLabel("—")
+
+local function tierSummary(tier)
+    local c = sniper.tiers[tier]
+    if not c then return "" end
+    local modeShort = c.mode == "any" and "ANY" or (c.mode == "english" and "ENG" or (c.mode == "featured" and "FEAT" or "CUSTOM"))
+    local budgetStr = c.budget > 0 and fmtMoney(c.budget) or "∞"
+    return string.format("%s · %s · %s%s", tier, modeShort, budgetStr, c.origOnly and " · ORIG" or "")
+end
+
+local paintTierList, paintEditor, paintModeList
+
+paintTierList = function()
+    tierList:Clear()
+    local ordered = {}
+    local list = (Config and Config.RARITY_TIERS) or {}
+    for _, v in ipairs(list) do
+        if v.name and sniper.tiers[v.name] then ordered[#ordered+1] = v.name end
+    end
+    if #ordered == 0 then
+        for t in pairs(sniper.tiers) do ordered[#ordered+1] = t end
+        table.sort(ordered)
+    end
+    for _, tier in ipairs(ordered) do
+        local c = sniper.tiers[tier]
+        local on = c.enabled
+        local isSel = (tier == activeTier)
+        local row
+        row = tierList:AddRow({
+            Text = (on and "● " or "○ ")..tierSummary(tier),
+            Sub = (isSel and "[editing] " or "")..(c.origOnly and "originals only" or "any original"),
+            Value = on and "ON" or "",
+            Callback = function()
+                activeTier = tier
+                paintTierList()
+                paintEditor()
+            end,
+        })
+        if row and row._name then
+            row._name.RichText = true
+            local prefix = on and '<font color="#4ADE80">●</font> ' or '<font color="#8C94A6">○</font> '
+            local selMark = isSel and '<font color="#F0C554">▸ </font>' or ''
+            row._name.Text = selMark..prefix..tierSummary(tier)
         end
     end
-    local dq={}
-    if dl.locked then dq[#dq+1]="🔒" end
-    if dl.listed then dq[#dq+1]="📋" end
-    if dl.ex then dq[#dq+1]="⭐" end
-    if dl.rr then dq[#dq+1]="RR" end
-    if dl.original then dq[#dq+1]="ORIG" end
-    local dr=#dq>0 and ("  "..table.concat(dq," ")) or ""
-    ck:Set('<font color="#'..dm..'"><b>@'..tostring(dl.name)..'</b></font>'..dr)
-    ck.Instance.RichText=true
-    local ds={}
-    ds[#ds+1]='<font color="#A3C7B3">Tier</font>     <font color="#'..dm..'"><b>'..at..'</b></font>'
-    ds[#ds+1]='<font color="#A3C7B3">Value</font>    <font color="#F0C554"><b>'..ab(dl.value or 0)..'</b></font>'
-    ds[#ds+1]='<font color="#A3C7B3">Mutation</font> '..dn..'<font color="#8FBBA3">'..doo..'</font>'
-    if dl.rr then ds[#ds+1]='<font color="#A3C7B3">Re-rolled</font> <b>YES</b>' end
-    ds[#ds+1]='<font color="#A3C7B3">Odds</font>     1 in '..ac(dl.odds)
-    local dt=l.rerollCost(dl)
-    ds[#ds+1]='<font color="#A3C7B3">Reroll</font>   <font color="#4ADE80"><b>'..ab(dt)..'</b></font>'
-    cl:Set(table.concat(ds,"\n"))
-    cl.Instance.RichText=true
-    local du=ad()
-    if dl.locked or dl.listed or dl.ex then
-        cm:SetText("BLOCKED · locked/listed")
-    elseif dt<=du then
-        cm:SetText("REROLL · "..ab(dt))
+end
+
+local editEnable
+editEnable = editSec:AddButton({Text="Enable sniping: OFF", Callback=function()
+    if not activeTier then notifyError("pick a tier first"); return end
+    local c = sniper.tiers[activeTier]
+    c.enabled = not c.enabled
+    paintEditor()
+    paintTierList()
+end})
+
+local editOrig
+editOrig = editSec:AddButton({Text="Originals only: OFF", Callback=function()
+    if not activeTier then notifyError("pick a tier first"); return end
+    local c = sniper.tiers[activeTier]
+    c.origOnly = not c.origOnly
+    paintEditor()
+    paintTierList()
+end})
+
+local editBudgetBox = editSec:AddTextbox({Text="Max budget (0 = ∞)", Placeholder="0 or 50B, 1T…",
+    Callback=function(t)
+        if not activeTier then notifyError("pick a tier first"); return end
+        if t=="" or t=="0" then
+            sniper.tiers[activeTier].budget = 0
+            notifyInfo(activeTier..": budget ∞")
+        else
+            local n = parseCompact(t)
+            if n and n>0 then
+                sniper.tiers[activeTier].budget = n
+                notifyInfo(activeTier..": budget "..fmtMoney(n))
+            else
+                notifyError("couldn't parse: "..t)
+            end
+        end
+        paintTierList()
+    end})
+
+editSec:AddLabel("Filter mode")
+local modeList = editSec:AddList({Title="pick one",Height=140})
+
+local MODES = {
+    {id="any",      label="Any name"},
+    {id="english",  label="English words only"},
+    {id="featured", label="Featured words only"},
+    {id="custom",   label="Custom (whitelist/blacklist)"},
+}
+
+paintModeList = function()
+    modeList:Clear()
+    for _, m in ipairs(MODES) do
+        local active = activeTier and sniper.tiers[activeTier].mode == m.id
+        modeList:AddRow({
+            Text = (active and "● " or "○ ")..m.label,
+            Value = active and "✓" or "",
+            Callback = function()
+                if not activeTier then notifyError("pick a tier first"); return end
+                sniper.tiers[activeTier].mode = m.id
+                paintModeList()
+                paintTierList()
+                paintEditor()
+            end,
+        })
+    end
+end
+
+local editWlBox = editSec:AddTextbox({Text="Whitelist (comma-sep)", Placeholder="nft, hodl, rizz",
+    Callback=function(t)
+        if not activeTier then notifyError("pick a tier first"); return end
+        sniper.tiers[activeTier].wl = parseListStr(t)
+        notifyInfo(activeTier..": whitelist updated")
+        paintEditor()
+    end})
+
+local editBlBox = editSec:AddTextbox({Text="Blacklist (comma-sep)", Placeholder="xx, yiyiyiyi",
+    Callback=function(t)
+        if not activeTier then notifyError("pick a tier first"); return end
+        sniper.tiers[activeTier].bl = parseListStr(t)
+        notifyInfo(activeTier..": blacklist updated")
+        paintEditor()
+    end})
+
+editSec:AddButton({Text="Dump featured list to whitelist", Callback=function()
+    if not activeTier then notifyError("pick a tier first"); return end
+    local wl = {}
+    for w in pairs(Words.featured) do wl[#wl+1] = w end
+    table.sort(wl)
+    sniper.tiers[activeTier].wl = parseListStr(table.concat(wl, ", "))
+    notifyInfo(activeTier..": whitelist ← featured ("..#wl.." words)")
+    paintEditor()
+end})
+
+editSec:AddButton({Text="Clear whitelist + blacklist", Callback=function()
+    if not activeTier then notifyError("pick a tier first"); return end
+    sniper.tiers[activeTier].wl = {}
+    sniper.tiers[activeTier].bl = {}
+    notifyInfo(activeTier..": lists cleared")
+    paintEditor()
+end})
+
+paintEditor = function()
+    if not activeTier then
+        editTitle:Set("select a tier above")
+        editState:Set("—")
+        safeSetText(editEnable, "Enable sniping: OFF")
+        safeSetColor(editEnable, Color3.fromRGB(60,64,76))
+        safeSetText(editOrig, "Originals only: OFF")
+        safeSetColor(editOrig, Color3.fromRGB(60,64,76))
+        if editBudgetBox.Instance then
+            pcall(function() editBudgetBox.Instance.Text = "" end)
+        end
+        if editWlBox.Instance then
+            pcall(function() editWlBox.Instance.Text = "" end)
+        end
+        if editBlBox.Instance then
+            pcall(function() editBlBox.Instance.Text = "" end)
+        end
+        paintModeList()
+        return
+    end
+
+    local c = sniper.tiers[activeTier]
+    editTitle:Set('<font color="#'..tierColor(activeTier)..'"><b>'..activeTier..'</b></font>')
+    editTitle.Instance.RichText = true
+    editState:Set(string.format("enabled=%s · orig=%s · budget=%s\nmode=%s",
+        tostring(c.enabled), tostring(c.origOnly),
+        c.budget > 0 and fmtMoney(c.budget) or "unlimited",
+        c.mode))
+
+    safeSetText(editEnable, "Enable sniping: "..(c.enabled and "ON" or "OFF"))
+    safeSetColor(editEnable, c.enabled and Color3.fromRGB(30,130,80) or Color3.fromRGB(60,64,76))
+    safeSetText(editOrig, "Originals only: "..(c.origOnly and "ON" or "OFF"))
+    safeSetColor(editOrig, c.origOnly and Color3.fromRGB(30,130,80) or Color3.fromRGB(60,64,76))
+
+    if editBudgetBox.Instance then
+        local txt = c.budget > 0 and tostring(c.budget) or ""
+        pcall(function() editBudgetBox.Instance.Text = txt end)
+    end
+    if editWlBox.Instance then
+        local txt = next(c.wl) and setToStr(c.wl) or ""
+        pcall(function() editWlBox.Instance.Text = txt end)
+    end
+    if editBlBox.Instance then
+        local txt = next(c.bl) and setToStr(c.bl) or ""
+        pcall(function() editBlBox.Instance.Text = txt end)
+    end
+
+    paintModeList()
+end
+
+paintTierList()
+paintModeList()
+paintEditor()
+paintSniperStats()
+rebuildSniperRecent()
+
+local stTab=win:AddTab("Settings")
+local stL,stR=stTab:AddColumns(2)
+local actSec=stL:AddSection("Actions")
+actSec:AddButton({Text="Refresh inventory",Callback=function() pcall(function() InventoryCache.fetch() end);task.wait(0.3);rebuildInv();paintSelected();notifyInfo("refreshed") end})
+actSec:AddButton({Text="Test notification",Callback=function() notifyInfo("test notification") end})
+actSec:AddLine()
+actSec:AddButton({Text="Join Discord",Callback=function()
+    local ok,err=joinDiscord()
+    if ok then notifySuccess("opening discord invite")
+    else notifyError("couldn't open discord: "..tostring(err)) end
+end})
+local uiSec=stL:AddSection("UI")
+uiSec:AddSlider({Text="UI scale",Min=60,Max=120,Default=85,Suffix="%",Callback=function(v)
+    local s=v/100
+    if mainScale then mainScale.Scale=s end
+end})
+uiSec:AddLabel("smaller = fits more on screen")
+local abtSec=stR:AddSection("About")
+abtSec:AddLabel("morguehub v1.6")
+abtSec:AddLabel("discord: theresnothingafter")
+abtSec:AddLabel(DISCORD_URL)
+abtSec:AddLine()
+abtSec:AddLabel("RightShift to toggle UI")
+
+local selected=nil
+
+function paintSelected()
+    if not selected then return end
+    local fresh
+    for _,it in ipairs(items()) do if it.id==selected.id then fresh=it;break end end
+    if not fresh then return end
+    selected=fresh
+    local item=fresh
+    local tier=string.upper(item.tier or "?")
+    local hex=tierColor(item.tier)
+    local mutName="no mutation"
+    local rankStr=""
+    if item.m then
+        local m=Mutations.byId[item.m]
+        if m then mutName="❖ "..m.name;local r=MUT_RANK[m.id];if r then rankStr="  #"..r.." of "..MUT_TOTAL end end
+    end
+    local flags={}
+    if item.locked then flags[#flags+1]="🔒" end
+    if item.listed then flags[#flags+1]="📋" end
+    if item.ex then flags[#flags+1]="⭐" end
+    if item.rr then flags[#flags+1]="RR" end
+    if item.original then flags[#flags+1]="ORIG" end
+    local flagStr=#flags>0 and ("  "..table.concat(flags," ")) or ""
+    detName:Set('<font color="#'..hex..'"><b>@'..tostring(item.name)..'</b></font>'..flagStr)
+    detName.Instance.RichText=true
+    local lines={}
+    lines[#lines+1]='<font color="#A3C7B3">Tier</font>     <font color="#'..hex..'"><b>'..tier..'</b></font>'
+    lines[#lines+1]='<font color="#A3C7B3">Value</font>    <font color="#F0C554"><b>'..fmtMoney(item.value or 0)..'</b></font>'
+    lines[#lines+1]='<font color="#A3C7B3">Mutation</font> '..mutName..'<font color="#8FBBA3">'..rankStr..'</font>'
+    if item.rr then lines[#lines+1]='<font color="#A3C7B3">Re-rolled</font> <b>YES</b>' end
+    lines[#lines+1]='<font color="#A3C7B3">Odds</font>     1 in '..fmtOdds(item.odds)
+    local cost=Mutations.rerollCost(item)
+    lines[#lines+1]='<font color="#A3C7B3">Reroll</font>   <font color="#4ADE80"><b>'..fmtMoney(cost)..'</b></font>'
+    detInfo:Set(table.concat(lines,"\n"))
+    detInfo.Instance.RichText=true
+    local m_=money()
+    if item.locked or item.listed or item.ex then
+        rerollBtn:SetText("BLOCKED · locked/listed")
+    elseif cost<=m_ then
+        rerollBtn:SetText("REROLL · "..fmtMoney(cost))
     else
-        cm:SetText("NEED "..ab(dt-du).." MORE")
+        rerollBtn:SetText("NEED "..fmtMoney(cost-m_).." MORE")
     end
 end
-function ci()
-    cf:Clear()
-    local du=ad()
-    local dv={}
-    for _,ax in ipairs(ae()) do
-        local dw=false
-        if ch.onlyMutated and not ax.m then dw=true end
-        if ch.onlyRR and not ax.rr then dw=true end
-        if not dw then table.insert(dv,ax) end
+
+function rebuildInv()
+    invList:Clear()
+    local m_=money()
+    local sorted={}
+    for _,it in ipairs(items()) do
+        local skip=false
+        if searchState.onlyMutated and not it.m then skip=true end
+        if searchState.onlyRR and not it.rr then skip=true end
+        if not skip then table.insert(sorted,it) end
     end
-    table.sort(dv,function(y,z) return (y.value or 0)>(z.value or 0) end)
-    for _,ax in ipairs(dv) do
-        local at=string.upper(ax.tier or "?")
-        local dm=ar(ax.tier)
-        local dn="no mutation"
-        if ax.m then local dx=l.byId[ax.m];if dx then dn="❖ "..dx.name end end
-        local dq={}
-        if ax.locked then dq[#dq+1]="🔒" end
-        if ax.listed then dq[#dq+1]="📋" end
-        if ax.ex then dq[#dq+1]="⭐" end
-        if ax.rr then dq[#dq+1]="RR" end
-        if ax.original then dq[#dq+1]="ORIG" end
-        local dr=#dq>0 and (" · "..table.concat(dq," ")) or ""
-        local dy=cf:AddRow({Text="@"..tostring(ax.name),Sub=at.." · "..dn..dr,Value=ab(ax.value or 0),Callback=function() dk=ax;dd() end})
-        dy._name.RichText=true
-        dy._name.Text='<font color="#'..dm..'"><b>@'..tostring(ax.name)..'</b></font>'
+    table.sort(sorted,function(a,b) return (a.value or 0)>(b.value or 0) end)
+    for _,item in ipairs(sorted) do
+        local tier=string.upper(item.tier or "?")
+        local hex=tierColor(item.tier)
+        local mutName="no mutation"
+        if item.m then local m=Mutations.byId[item.m];if m then mutName="❖ "..m.name end end
+        local flags={}
+        if item.locked then flags[#flags+1]="🔒" end
+        if item.listed then flags[#flags+1]="📋" end
+        if item.ex then flags[#flags+1]="⭐" end
+        if item.rr then flags[#flags+1]="RR" end
+        if item.original then flags[#flags+1]="ORIG" end
+        local flagStr=#flags>0 and (" · "..table.concat(flags," ")) or ""
+        local row=invList:AddRow({Text="@"..tostring(item.name),Sub=tier.." · "..mutName..flagStr,Value=fmtMoney(item.value or 0),Callback=function()
+            selected=item;paintSelected()
+        end})
+        row._name.RichText=true
+        row._name.Text='<font color="#'..hex..'"><b>@'..tostring(item.name)..'</b></font>'
     end
 end
-function cn()
-    if not dk then aj("select a name first");return end
-    if dk.locked or dk.listed or dk.ex then aj("name is locked/listed/exclusive");return end
-    local dt=l.rerollCost(dk)
-    if dt>ad() then aj("need "..ab(dt-ad()).." more");return end
-    local u,v=pcall(function() return i:InvokeServer("reroll",dk.id) end)
-    if not u then aj("network error");return end
-    if not v or not v.ok then aj(tostring(v and v.reason or "failed"));return end
-    local dz=v.m and l.byId[v.m] and l.byId[v.m].name or "no mutation"
-    ak("rolled: "..dz)
-    pcall(function() n.fetch() end)
+
+function doReroll()
+    if not selected then notifyError("select a name first");return end
+    if selected.locked or selected.listed or selected.ex then notifyError("name is locked/listed/exclusive");return end
+    local cost=Mutations.rerollCost(selected)
+    if cost>money() then notifyError("need "..fmtMoney(cost-money()).." more");return end
+    local ok,res=pcall(function() return MutationDesk:InvokeServer("reroll",selected.id) end)
+    if not ok then notifyError("network error");return end
+    if not res or not res.ok then notifyError(tostring(res and res.reason or "failed"));return end
+    local mname=res.m and Mutations.byId[res.m] and Mutations.byId[res.m].name or "no mutation"
+    notifySuccess("rolled: "..mname)
+    pcall(function() InventoryCache.fetch() end)
     task.wait(0.3)
-    ci()
-    dd()
+    rebuildInv()
+    paintSelected()
 end
-task.spawn(function()
-    while true do
-        task.wait(ay.upgradeInterval)
-        if ay.autoUpgrade then pcall(function() h:InvokeServer("buyaffordable") end) end
+
+local function rebuildVending()
+    local totalLeft=0
+    local anyInStock=false
+    for id,qty in pairs(vending.stock or {}) do
+        local bought=(vending.bought and vending.bought[id]) or 0
+        local left=math.max(0,qty-bought)
+        if left>0 then anyInStock=true;totalLeft=totalLeft+left end
     end
-end)
+    vnStats:Set(string.format("bought: %d  ·  spent: %s\n%s",
+        vending.boughtCount,
+        fmtMoney(vending.spentTotal),
+        anyInStock and ("stock left: "..totalLeft.." items") or "NO MORE STOCK - BOUGHT ALL POSSIBLE"
+    ))
+    if vending.endsAt and vending.endsAt>0 then
+        local diff=math.max(0,vending.endsAt-workspace:GetServerTimeNow())
+        local m=math.floor(diff/60)
+        local s=math.floor(diff%60)
+        vnRestock:Set(string.format("restock in %d:%02d",m,s))
+    else
+        vnRestock:Set("restock: unknown")
+    end
+    vnList:Clear()
+    for i=1,math.min(20,#vending.recent) do
+        local r=vending.recent[i]
+        vnList:AddRow({Text=r.name,Sub=string.format("%.0fs ago",os.clock()-r.at),Value=fmtMoney(r.price)})
+    end
+end
+
 task.spawn(function()
     while true do
         task.wait(1)
-        if ay.autoPromote then
-            local u,v=pcall(function() return h:InvokeServer("promote") end)
-            if u and type(v)=="table" and not v.ok and v.reason and v.reason~="Finish this tree first" then
-                aj("promote: "..tostring(v.reason));task.wait(5)
+        if not vending.autoBuy then continue end
+        if os.clock()-vending.lastPoll < vending.pollInterval then continue end
+        vending.lastPoll=os.clock()
+
+        local ok,res=pcall(function() return PotionShopRemote:InvokeServer("get") end)
+        if not ok or type(res)~="table" then continue end
+
+        local prevEnds=vending.endsAt
+        vending.stock=res.stock or {}
+        vending.bought=res.bought or {}
+        vending.endsAt=res.endsAt or 0
+
+        if prevEnds~=0 and prevEnds~=vending.endsAt then
+            notifyInfo("vending restock detected")
+            vending.lastRestock=os.clock()
+        end
+
+        local boughtThisPass=0
+        for id,qty in pairs(vending.stock) do
+            local bought=(vending.bought and vending.bought[id]) or 0
+            local left=math.max(0,qty-bought)
+            if left>0 then
+                local it=Items.byId[id]
+                if it then
+                    local tier=tonumber(it.tier) or 0
+                    local tierOk = tier>=1 and tier<=4 and vending.tiers[tier]==true
+                    if tierOk then
+                        local price=it.price or 0
+                        if money()>=price then
+                            local ok2,bres=pcall(function() return PotionShopRemote:InvokeServer("buy",id) end)
+                            if ok2 and bres and bres.ok then
+                                vending.boughtCount=vending.boughtCount+1
+                                vending.spentTotal=vending.spentTotal+price
+                                table.insert(vending.recent,1,{name=it.name,price=price,at=os.clock()})
+                                if #vending.recent>20 then table.remove(vending.recent) end
+                                if bres.state then
+                                    vending.stock=bres.state.stock or vending.stock
+                                    vending.bought=bres.state.bought or vending.bought
+                                end
+                                boughtThisPass=boughtThisPass+1
+                                task.wait(0.15)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+
+        if boughtThisPass>0 then
+            notifySuccess(string.format("vending: bought %d items · %s spent",boughtThisPass,fmtMoney(vending.spentTotal)))
+        end
+    end
+end)
+
+function rebuildMerge()
+    local ok,res=pcall(function() return ItemAction:InvokeServer("get") end)
+    if not ok or type(res)~="table" then return end
+    merge.counts=res.counts or {}
+
+    mStats:Set(string.format("total merges: %d\n%s",
+        merge.mergeCount,
+        merge.autoMerge and "🔄 auto-merging" or "idle"
+    ))
+
+    mReadyList:Clear()
+    local readyCount=0
+    for id,qty in pairs(merge.counts) do
+        local dst=Items.FUSE[id]
+        if dst and qty>=Items.FUSE_COST then
+            local it=Items.byId[id]
+            local dstIt=Items.byId[dst]
+            if it and (it.tier or 0)<=merge.maxTier then
+                readyCount=readyCount+1
+                mReadyList:AddRow({
+                    Text=it.name.." ×"..qty,
+                    Sub="→ "..(dstIt and dstIt.name or dst),
+                    Value=string.format("%d/%d",qty,Items.FUSE_COST),
+                })
+            end
+        end
+    end
+    if readyCount==0 then
+        mReadyList:AddRow({Text="nothing ready right now",Sub="need 10 of an item",Value=""})
+    end
+
+    mCloseList:Clear()
+    local closeCount=0
+    for id,qty in pairs(merge.counts) do
+        local dst=Items.FUSE[id]
+        if dst and qty==(Items.FUSE_COST-1) then
+            local it=Items.byId[id]
+            local dstIt=Items.byId[dst]
+            if it and (it.tier or 0)<=merge.maxTier then
+                closeCount=closeCount+1
+                mCloseList:AddRow({
+                    Text=it.name.." ×"..qty,
+                    Sub="need 1 more → "..(dstIt and dstIt.name or dst),
+                    Value="9/10",
+                })
+            end
+        end
+    end
+    if closeCount==0 then
+        mCloseList:AddRow({Text="nothing at 9/10",Sub="you have no items one away",Value=""})
+    end
+
+    mRecentList:Clear()
+    for i=1,math.min(20,#merge.recent) do
+        local r=merge.recent[i]
+        mRecentList:AddRow({Text=r.from,Sub="→ "..r.to,Value=string.format("%.0fs ago",os.clock()-r.at)})
+    end
+end
+
+task.spawn(function()
+    while true do
+        task.wait(merge.interval)
+        if not merge.autoMerge then continue end
+
+        local ok,res=pcall(function() return ItemAction:InvokeServer("get") end)
+        if not ok or type(res)~="table" then continue end
+        merge.counts=res.counts or {}
+
+        for id,qty in pairs(merge.counts) do
+            local dst=Items.FUSE[id]
+            if dst and qty>=Items.FUSE_COST then
+                local it=Items.byId[id]
+                local dstIt=Items.byId[dst]
+                if it and (it.tier or 0)<=merge.maxTier then
+                    local ok2,fuse=pcall(function() return ItemAction:InvokeServer("fuse",id) end)
+                    if ok2 and fuse and fuse.ok then
+                        merge.mergeCount=merge.mergeCount+1
+                        table.insert(merge.recent,1,{from=it.name,to=dstIt and dstIt.name or "?",at=os.clock()})
+                        if #merge.recent>20 then table.remove(merge.recent) end
+                        merge.counts[id]=merge.counts[id]-Items.FUSE_COST
+                        merge.counts[dst]=(merge.counts[dst] or 0)+1
+                    end
+                    task.wait(merge.interval)
+                end
             end
         end
     end
 end)
+
+local function snipeOne(listing, tierCfg)
+    local id = tostring(listing.id)
+    if sniper.seen[id] then return false, "seen" end
+    if os.clock() - (sniper.lastBuyAt or 0) < (sniper.buyCooldown or 4) then
+        return false, "cooldown"
+    end
+    sniper.seen[id] = os.clock()
+
+    local ok, res = pcall(function() return Trade:InvokeServer("buy", listing.id) end)
+    if not ok then
+        sniper.stats.errors = sniper.stats.errors + 1
+        return false, "err:"..tostring(res)
+    end
+    if type(res) ~= "table" then return false, "bad-result" end
+    if res.gone then return false, "gone" end
+    if res.ok then
+        sniper.stats.bought = sniper.stats.bought + 1
+        sniper.stats.spent = sniper.stats.spent + (tonumber(listing.p) or 0)
+        sniper.lastBuyAt = os.clock()
+        return true, "bought"
+    end
+    sniper.stats.errors = sniper.stats.errors + 1
+    return false, tostring(res.reason or "fail")
+end
+
+task.spawn(function()
+    while true do
+        task.wait(0.25)
+        if not sniper.active then continue end
+        if sniper.inFlight then continue end
+        if os.clock() - sniper.lastPoll < sniper.pollInterval then continue end
+        sniper.lastPoll = os.clock()
+
+        local cutoff = os.clock() - 300
+        for id, ts in pairs(sniper.seen) do
+            if ts < cutoff then sniper.seen[id] = nil end
+        end
+
+        sniper.inFlight = true
+        local ok, result = pcall(function() return Trade:InvokeServer("browse") end)
+        sniper.inFlight = false
+
+        if not ok or type(result) ~= "table" or not result.ok or type(result.list) ~= "table" then
+            sniper.stats.errors = sniper.stats.errors + 1
+            paintSniperStats()
+            continue
+        end
+
+        local now = workspace:GetServerTimeNow()
+        local wallet = money()
+
+        for _, listing in ipairs(result.list) do
+            if listing.k == "m"
+                and listing.s ~= LP.UserId
+                and not listing.it
+                and (listing.e or 0) > now - 2 then
+                local cfg = sniper.tiers[listing.t]
+                if cfg and cfg.enabled then
+                    local origOk = true
+                    if cfg.origOnly then origOk = listing.g and true or false end
+                    if origOk then
+                        local budgetOk = true
+                        if cfg.budget > 0 and (tonumber(listing.p) or 0) > cfg.budget then budgetOk = false end
+                        local floorOk = true
+                        if sniper.moneyFloor > 0 then
+                            floorOk = (wallet - (tonumber(listing.p) or 0)) >= sniper.moneyFloor
+                        end
+                        if budgetOk and floorOk then
+                            local passed, why = namePassesFilters(listing.n, cfg)
+                            if passed then
+                                sniper.stats.matched = sniper.stats.matched + 1
+                                table.insert(sniper.recent, 1, {
+                                    name = listing.n, tier = listing.t,
+                                    price = listing.p, orig = listing.g and true or false,
+                                    dry = sniper.dryRun, at = os.clock(),
+                                })
+                                if #sniper.recent > 15 then table.remove(sniper.recent) end
+                                if sniper.dryRun then
+                                    notifyInfo(("[DRY] %s @%s · %s"):format(listing.t, tostring(listing.n), fmtMoney(listing.p)))
+                                else
+                                    local bought, reason = snipeOne(listing, cfg)
+                                    if bought then
+                                        notifySuccess(("SNIPED %s @%s · %s"):format(listing.t, tostring(listing.n), fmtMoney(listing.p)))
+                                    else
+                                        sniper.skipReasons[reason] = (sniper.skipReasons[reason] or 0) + 1
+                                    end
+                                end
+                            else
+                                sniper.stats.skipped = sniper.stats.skipped + 1
+                            end
+                        else
+                            sniper.stats.skipped = sniper.stats.skipped + 1
+                        end
+                    else
+                        sniper.stats.skipped = sniper.stats.skipped + 1
+                    end
+                end
+            end
+        end
+        paintSniperStats()
+        rebuildSniperRecent()
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(10)
+        local sr = sniper.skipReasons
+        local total, parts = 0, {}
+        for reason, n in pairs(sr) do
+            total = total + n
+            parts[#parts+1] = reason.."×"..n
+        end
+        if total > 0 then
+            table.sort(parts)
+            notifyInfo(("sniper skips (%d): %s"):format(total, table.concat(parts, ", ")))
+            sniper.skipReasons = {}
+        end
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(state.upgradeInterval)
+        if state.autoUpgrade then pcall(function() BuyUpgrade:InvokeServer("buyaffordable") end) end
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(1)
+        if state.autoPromote then
+            local ok,res=pcall(function() return BuyUpgrade:InvokeServer("promote") end)
+            if ok and type(res)=="table" and not res.ok and res.reason and res.reason~="Finish this tree first" then
+                notifyError("promote: "..tostring(res.reason));task.wait(5)
+            end
+        end
+    end
+end)
+
 task.spawn(function()
     while true do
         task.wait(2)
-        if ay.autoPrestige then
-            local u,v=pcall(function() return h:InvokeServer("prestige") end)
-            if u and type(v)=="table" and not v.ok and v.reason and v.reason~="Become Founder first" then
-                aj("prestige: "..tostring(v.reason));task.wait(5)
+        if state.autoPrestige then
+            local ok,res=pcall(function() return BuyUpgrade:InvokeServer("prestige") end)
+            if ok and type(res)=="table" and not res.ok and res.reason and res.reason~="Become Founder first" then
+                notifyError("prestige: "..tostring(res.reason));task.wait(5)
             end
         end
     end
 end)
+
 task.spawn(function()
-    local ea=false
+    local wasUp=false
     while true do
         task.wait(0.2)
-        local u,v=pcall(function() return k.current() end)
-        local eb=u and v~=nil
-        if eb and not ea then
-            ea=true;ba.met=false
-            cb:Set("🛎️ she's here!")
-            ak("receptionist spawned")
-            if ay.autoRec then
+        local ok,cur=pcall(function() return Receptionist.current() end)
+        local isUp=ok and cur~=nil
+        if isUp and not wasUp then
+            wasUp=true;recState.met=false
+            recStatus:Set("🛎️ she's here!")
+            notifySuccess("receptionist spawned")
+            if state.autoRec then
                 pcall(function()
-                    local ec=j:InvokeServer("meet")
-                    if ec and ec.ok then ba.met=true;ba.stock=ec.stock or {};ba.bought=ec.bought or {} end
+                    local m=ReceptionistRemote:InvokeServer("meet")
+                    if m and m.ok then recState.met=true;recState.stock=m.stock or {};recState.bought=m.bought or {} end
                 end)
             end
-        elseif not eb and ea then
-            ea=false;ba.met=false;ba.stock={};ba.bought={}
-            cb:Set("waiting for receptionist...")
-            al("receptionist left")
+        elseif not isUp and wasUp then
+            wasUp=false;recState.met=false;recState.stock={};recState.bought={}
+            recStatus:Set("waiting for receptionist...")
+            notifyInfo("receptionist left")
         end
     end
 end)
+
 task.spawn(function()
     while true do
-        task.wait(ay.recInterval)
-        if not ay.autoRec or not ba.met or #ba.stock==0 then continue end
-        local v
-        pcall(function() v=k.current() end)
-        if not v then ba.met=false;continue end
-        for _,ed in ipairs(ba.stock) do
-            local ee=math.max(0,(ed.stock or 0)-(ba.bought[ed.id] or 0))
-            if ee<=0 then continue end
-            if ad()<(ed.price or 0) then continue end
-            local u,ef=pcall(function() return j:InvokeServer("buy",ed.id) end)
-            if u and ef and ef.ok then
-                if ef.state then ba.stock=ef.state.stock or ba.stock;ba.bought=ef.state.bought or ba.bought end
-                ak("bought "..tostring(ed.id));break
-            elseif u and ef and not ef.ok then
-                if ef.reason=="Not enough money" then aj("receptionist: out of money");break
-                elseif ef.reason=="Sold out" then ba.bought[ed.id]=ed.stock end
+        task.wait(state.recInterval)
+        if not state.autoRec or not recState.met or #recState.stock==0 then continue end
+        local cur
+        pcall(function() cur=Receptionist.current() end)
+        if not cur then recState.met=false;continue end
+        for _,entry in ipairs(recState.stock) do
+            local left=math.max(0,(entry.stock or 0)-(recState.bought[entry.id] or 0))
+            if left<=0 then continue end
+            if money()<(entry.price or 0) then continue end
+            local ok,res=pcall(function() return ReceptionistRemote:InvokeServer("buy",entry.id) end)
+            if ok and res and res.ok then
+                if res.state then recState.stock=res.state.stock or recState.stock;recState.bought=res.state.bought or recState.bought end
+                notifySuccess("bought "..tostring(entry.id));break
+            elseif ok and res and not res.ok then
+                if res.reason=="Not enough money" then notifyError("receptionist: out of money");break
+                elseif res.reason=="Sold out" then recState.bought[entry.id]=entry.stock end
             end
         end
     end
 end)
+
 task.spawn(function()
     while true do
         task.wait(0.5)
-        if not az.enabled or not dk then
-            if az.enabled and not dk then
-                az.enabled=false
-                co:SetText("AUTO: OFF")
-                co.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
+        if not autoCfg.enabled or not selected then
+            if autoCfg.enabled and not selected then
+                autoCfg.enabled=false
+                if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
+                if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
             end
-            cp:Set("idle")
+            autoStats:Set("idle")
             continue
         end
-        if az.paused then
-            if az.pauseReason=="receptionist" and not ba.met then
-                az.paused=false;az.pauseReason=nil;al("auto resumed")
+        if autoCfg.paused then
+            if autoCfg.pauseReason=="receptionist" and not recState.met then
+                autoCfg.paused=false;autoCfg.pauseReason=nil;notifyInfo("auto resumed")
             else
-                cp:Set("paused · "..tostring(az.pauseReason))
+                autoStats:Set("paused · "..tostring(autoCfg.pauseReason))
                 continue
             end
         end
-        local eg
-        for _,ax in ipairs(ae()) do if ax.id==dk.id then eg=ax;break end end
-        if not eg then az.enabled=false;co:SetText("AUTO: OFF");co.Instance.BackgroundColor3=Color3.fromRGB(200,40,58);continue end
-        local eh=eg.m and l.byId[eg.m] and l.byId[eg.m].name or "no mutation"
-        cp:Set(string.format("🔄 %d rolls · %s spent\ncurrent: %s",az.rerolls,ab(az.spent),eh))
-        local ei,ej=nil,nil
-        if eg.locked then ei,ej=true,"item locked" end
-        if not ei and eg.listed then ei,ej=true,"item listed" end
-        if not ei and eg.ex then ei,ej=true,"item exclusive" end
-        local ek=false
-        for _ in pairs(az.targets) do ek=true;break end
-        if ek then
-            if not ei and eg.m and az.targets[eg.m] then
-                ei,ej=true,"hit target: "..eh
-            end
-        else
-            if not ei and eg.m and l.isRare(eg.m) then
-                ei,ej=true,"hit rare: "..eh
-            end
-        end
-        if not ei and az.maxRerolls>0 and az.rerolls>=az.maxRerolls then
-            ei,ej=true,"hit STOP AT "..az.maxRerolls.." rolls"
-        end
-        if not ei and az.budget>0 and az.spent>=az.budget then
-            ei,ej=true,"hit STOP AT "..ab(az.budget)
-        end
-        if not ei and az.pauseOnRec and ba.met then
-            az.paused=true;az.pauseReason="receptionist"
-            al("auto paused: receptionist");continue
-        end
-        if not ei and l.rerollCost(eg)>ad() then ei,ej=true,"out of money" end
-        if ei then
-            az.enabled=false
-            co:SetText("AUTO: OFF")
-            co.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
-            local el=string.format("%s · %d rolls · %s spent",ej,az.rerolls,ab(az.spent))
-            if ej:find("hit") then ak(el) else aj(el) end
-            cp:Set("stopped: "..ej)
-            dd()
+        local cur
+        for _,it in ipairs(items()) do if it.id==selected.id then cur=it;break end end
+        if not cur then
+            autoCfg.enabled=false
+            if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
+            if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
             continue
         end
-        local dt=l.rerollCost(eg)
-        local u,ef=pcall(function() return i:InvokeServer("reroll",eg.id) end)
-        if u and ef and ef.ok then
-            az.rerolls=az.rerolls+1
-            az.spent=az.spent+(tonumber(ef.cost) or dt)
-            pcall(function() n.fetch() end)
-        elseif u and ef and not ef.ok and ef.reason~="One at a time!" then
-            az.enabled=false
-            co:SetText("AUTO: OFF")
-            co.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
-            aj("server: "..tostring(ef.reason))
+        local currentMut=cur.m and Mutations.byId[cur.m] and Mutations.byId[cur.m].name or "no mutation"
+        autoStats:Set(string.format("🔄 %d rolls · %s spent\ncurrent: %s",autoCfg.rerolls,fmtMoney(autoCfg.spent),currentMut))
+        local stop,reason=nil,nil
+        if cur.locked then stop,reason=true,"item locked" end
+        if not stop and cur.listed then stop,reason=true,"item listed" end
+        if not stop and cur.ex then stop,reason=true,"item exclusive" end
+        local hasTargets=false
+        for _ in pairs(autoCfg.targets) do hasTargets=true;break end
+        if hasTargets then
+            if not stop and cur.m and autoCfg.targets[cur.m] then stop,reason=true,"hit target: "..currentMut end
+        else
+            if not stop and cur.m and Mutations.isRare(cur.m) then stop,reason=true,"hit rare: "..currentMut end
+        end
+        if not stop and autoCfg.maxRerolls>0 and autoCfg.rerolls>=autoCfg.maxRerolls then stop,reason=true,"hit STOP AT "..autoCfg.maxRerolls.." rolls" end
+        if not stop and autoCfg.budget>0 and autoCfg.spent>=autoCfg.budget then stop,reason=true,"hit STOP AT "..fmtMoney(autoCfg.budget) end
+        if not stop and autoCfg.pauseOnRec and recState.met then autoCfg.paused=true;autoCfg.pauseReason="receptionist";notifyInfo("auto paused: receptionist");continue end
+        if not stop and Mutations.rerollCost(cur)>money() then stop,reason=true,"out of money" end
+        if stop then
+            autoCfg.enabled=false
+            if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
+            if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
+            local summary=string.format("%s · %d rolls · %s spent",reason,autoCfg.rerolls,fmtMoney(autoCfg.spent))
+            if reason:find("hit") then notifySuccess(summary) else notifyError(summary) end
+            autoStats:Set("stopped: "..reason)
+            paintSelected()
+            continue
+        end
+        local cost=Mutations.rerollCost(cur)
+        local ok,res=pcall(function() return MutationDesk:InvokeServer("reroll",cur.id) end)
+        if ok and res and res.ok then
+            autoCfg.rerolls=autoCfg.rerolls+1
+            autoCfg.spent=autoCfg.spent+(tonumber(res.cost) or cost)
+            pcall(function() InventoryCache.fetch() end)
+        elseif ok and res and not res.ok and res.reason~="One at a time!" then
+            autoCfg.enabled=false
+            if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
+            if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
+            notifyError("server: "..tostring(res.reason))
         end
         task.wait(0.4)
     end
 end)
+
 task.spawn(function()
     while true do
         task.wait(2)
-        ci()
-        if az.enabled or dk then dd() end
+        if autoCfg.enabled or selected then paintSelected() end
+        if not autoCfg.enabled then rebuildInv() end
+        rebuildVending()
     end
 end)
-ci()
-dd()
-ak("morguehub v1.4 loaded · RightShift to toggle")
+
+task.spawn(function()
+    while true do
+        task.wait(5)
+        if not merge.autoMerge then rebuildMerge() end
+    end
+end)
+
+rebuildInv()
+paintSelected()
+rebuildVending()
+rebuildMerge()
+notifySuccess("morguehub v1.6 loaded · RightShift to hide")
