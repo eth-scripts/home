@@ -1,7 +1,4 @@
--- morguehub v1.6
--- discord: theresnothingafter
--- discord link: discord.gg/s4SGyV7Nuu
-
+-- morguehub v1.5.1 | executor injection
 local Morgue = loadstring(game:HttpGet("https://raw.githubusercontent.com/eth-scripts/home/refs/heads/main/mHubUI"))()
 if not Morgue then error("failed to load morguehub UI library") end
 
@@ -17,15 +14,12 @@ local MutationDesk = Remotes:WaitForChild("MutationDesk")
 local ReceptionistRemote = Remotes:WaitForChild("Receptionist")
 local PotionShopRemote = Remotes:WaitForChild("PotionShop")
 local ItemAction = Remotes:WaitForChild("ItemAction")
-local Trade = Remotes:WaitForChild("Trade")
 
 local Receptionist = require(Nameroll:WaitForChild("Receptionist"))
 local Mutations = require(Nameroll:WaitForChild("Mutations"))
 local MoneyFormat = require(Nameroll:WaitForChild("MoneyFormat"))
 local InventoryCache = require(Nameroll:WaitForChild("InventoryCache"))
 local Items = require(Nameroll:WaitForChild("Items"))
-local Words = require(Nameroll:WaitForChild("Words"))
-local Config = require(Nameroll:WaitForChild("Config"))
 
 local DISCORD_CODE = "s4SGyV7Nuu"
 local DISCORD_URL = "discord.gg/s4SGyV7Nuu"
@@ -92,139 +86,36 @@ do
     MUT_TOTAL=#arr
 end
 
+-- state
 local state = { autoUpgrade=false,autoPromote=false,autoPrestige=false,autoRec=false,upgradeInterval=0.3,recInterval=0.25 }
 local autoCfg = { enabled=false,maxRerolls=0,budget=0,pauseOnRec=true,rerolls=0,spent=0,paused=false,pauseReason=nil,targets={} }
 local recState = { met=false,stock={},bought={} }
+
+-- vending state
 local vending = {
-    autoBuy=false, pollInterval=30,
+    autoBuy=false,
+    pollInterval=30,
     tiers={[1]=true,[2]=true,[3]=true,[4]=true},
-    boughtCount=0, spentTotal=0, recent={}, lastPoll=0, endsAt=0, stock={}, bought={}, lastRestock=0,
+    boughtCount=0,
+    spentTotal=0,
+    recent={},
+    lastPoll=0,
+    endsAt=0,
+    stock={},
+    bought={},
+    lastRestock=0,
 }
+
+-- merge state
 local merge = {
-    autoMerge=false, interval=0.3, maxTier=4,
-    mergeCount=0, recent={}, lastPoll=0, counts={},
+    autoMerge=false,
+    interval=0.3,
+    maxTier=4,
+    mergeCount=0,
+    recent={},
+    lastPoll=0,
+    counts={},
 }
-
-local function lc(s) return tostring(s or ""):lower() end
-
-local function isEnglish(n, allowLeet)
-    local l = lc(n)
-    if Words.set[l] then return true end
-    if allowLeet then
-        local u = Words.unleet(l)
-        if u and Words.set[u] then return true end
-    end
-    return false
-end
-
-local function isFeatured(n, allowLeet)
-    local l = lc(n)
-    if Words.featured[l] then return true end
-    if allowLeet then
-        local u = Words.unleet(l)
-        if u and Words.featured[u] then return true end
-    end
-    return false
-end
-
-local function parseListStr(s)
-    local out = {}
-    for tok in tostring(s or ""):gmatch("[^,;%s]+") do
-        tok = lc(tok)
-        if tok ~= "" then out[tok] = true end
-    end
-    return out
-end
-
-local function setToStr(set)
-    local arr = {}
-    for k in pairs(set) do arr[#arr+1] = k end
-    table.sort(arr)
-    return table.concat(arr, ", ")
-end
-
-local sniper = {
-    active       = false,
-    dryRun       = true,
-    pollInterval = 1.5,
-    moneyFloor   = 0,
-    lastPoll     = 0,
-    inFlight     = false,
-    seen         = {},
-    skipReasons  = {},
-    lastBuyAt    = 0,
-    buyCooldown  = 4,
-    stats        = { bought=0, spent=0, matched=0, skipped=0, errors=0 },
-    recent       = {},
-    global = { allowLeet=true, allowUnderscore=false, minLen=3, maxLen=10 },
-    tiers  = {},
-}
-
-do
-    local list = (Config and Config.RARITY_TIERS) or {}
-    for _, v in ipairs(list) do
-        if v.name then
-            sniper.tiers[v.name] = {
-                enabled   = false,
-                origOnly  = false,
-                budget    = 0,
-                mode      = "english",
-                wl        = {},
-                bl        = {},
-            }
-        end
-    end
-    if next(sniper.tiers) == nil then
-        for _, t in ipairs({"Common","Uncommon","Rare","Epic","Legendary","Mythic","Secret","Celestial"}) do
-            sniper.tiers[t] = { enabled=false, origOnly=false, budget=0, mode="english", wl={}, bl={} }
-        end
-    end
-end
-
-local function namePassesFilters(n, cfg)
-    local g = sniper.global
-    local l = lc(n)
-
-    if #l < g.minLen then return false, "short" end
-    if #l > g.maxLen then return false, "long" end
-
-    if cfg.wl[l] then return true, "whitelist" end
-    if cfg.bl[l] then return false, "blacklist" end
-
-    local hasUnderscore = l:find("_") ~= nil
-    if hasUnderscore then
-        if not g.allowUnderscore then return false, "underscore" end
-        local parts = {}
-        for p in l:gmatch("[^_]+") do parts[#parts+1] = p end
-        if #parts == 0 then return false, "empty" end
-        for _, p in ipairs(parts) do
-            if #p < g.minLen then return false, "part-short" end
-            if p:find("[^%a]") then return false, "part-nonalpha" end
-        end
-        if cfg.mode == "english" then
-            for _, p in ipairs(parts) do
-                if not isEnglish(p, g.allowLeet) then return false, "not-english" end
-            end
-            return true, "english-parts"
-        elseif cfg.mode == "featured" then
-            for _, p in ipairs(parts) do
-                if not isFeatured(p, g.allowLeet) then return false, "not-featured" end
-            end
-            return true, "featured-parts"
-        elseif cfg.mode == "any" then
-            return true, "any"
-        end
-        return false, "custom-miss"
-    end
-
-    if l:find("[^%a]") then return false, "nonalpha" end
-
-    if cfg.mode == "any" then return true, "any" end
-    if cfg.mode == "english" then return isEnglish(l, g.allowLeet), "english" end
-    if cfg.mode == "featured" then return isFeatured(l, g.allowLeet), "featured" end
-    if cfg.mode == "custom" then return false, "custom-miss" end
-    return false, "unknown"
-end
 
 local win = Morgue:CreateWindow({
     Title="morguehub - roll a username",
@@ -247,6 +138,7 @@ task.spawn(function()
     end
 end)
 
+-- ══ UPGRADES ══
 local upTab=win:AddTab("Upgrades")
 local upL,upR=upTab:AddColumns(2)
 local buySec=upL:AddSection("Auto-Buy")
@@ -257,6 +149,7 @@ buySec:AddToggle({Text="Auto-prestige",Callback=function(b) state.autoPrestige=b
 local upInfo=upR:AddSection("Info")
 upInfo:AddLabel("Buy: cheapest affordable on interval\nPromote: every 1s\nPrestige: every 2s")
 
+-- ══ RECEPTIONIST ══
 local recTab=win:AddTab("Receptionist")
 local recL,recR=recTab:AddColumns(2)
 local recSec=recL:AddSection("Auto-Buy")
@@ -267,6 +160,7 @@ recSec:AddLabel("Polls spawn every 200ms\nMeets + buys automatically")
 local recStatusSec=recR:AddSection("Status")
 local recStatus=recStatusSec:AddLabel("waiting for receptionist...")
 
+-- ══ INVENTORY ══
 local invTab=win:AddTab("Inventory")
 local invL,invR=invTab:AddColumns(2)
 local invList=invL:AddList({Title="Your Names · sorted by value",Height=280})
@@ -285,12 +179,12 @@ local autoBtn=detSec:AddButton({Text="AUTO: OFF",Callback=function()
     autoCfg.enabled=not autoCfg.enabled
     if autoCfg.enabled then
         autoCfg.rerolls=0;autoCfg.spent=0;autoCfg.paused=false;autoCfg.pauseReason=nil
-        if autoBtn.Instance then autoBtn.Instance.Text="AUTO: ON · click to stop" end
-        if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(30,130,80) end
+        autoBtn:SetText("AUTO: ON · click to stop")
+        autoBtn.Instance.BackgroundColor3=Color3.fromRGB(30,130,80)
         notifyInfo("auto-roll started")
     else
-        if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
-        if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
+        autoBtn:SetText("AUTO: OFF")
+        autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
     end
 end})
 local autoStats=detSec:AddLabel("idle")
@@ -333,6 +227,7 @@ for _,m in ipairs(targetRows) do
     row._name.Text='<font color="#EBEBF5">#'..rank..'  '..m.name..'</font>'
 end
 
+-- ══ AUTO-VENDING ══
 local vendingTab=win:AddTab("Auto-Vending")
 local vnL,vnR=vendingTab:AddColumns(2)
 
@@ -340,7 +235,9 @@ local vnCtrlSec=vnL:AddSection("Auto-Buy")
 vnCtrlSec:AddToggle({Text="Buy everything on restock",Default=false,Callback=function(b)
     vending.autoBuy=b
     if b then
-        vending.boughtCount=0; vending.spentTotal=0; vending.recent={}
+        vending.boughtCount=0
+        vending.spentTotal=0
+        vending.recent={}
         notifyInfo("vending auto-buy started")
     else
         notifyInfo("vending auto-buy stopped")
@@ -362,13 +259,18 @@ local vnRestock=vnStatSec:AddLabel("restock: unknown")
 local vnListSec=vnR:AddSection("Recent Purchases")
 local vnList=vnListSec:AddList({Title="last 20 bought",Height=200})
 
+-- ══ MERGE ══
 local mergeTab=win:AddTab("Merge")
 local mL,mR=mergeTab:AddColumns(2)
 
 local mCtrlSec=mL:AddSection("Auto-Merge")
 mCtrlSec:AddToggle({Text="Auto-merge everything",Default=false,Callback=function(b)
     merge.autoMerge=b
-    if b then notifyInfo("auto-merge started") else notifyInfo("auto-merge stopped") end
+    if b then
+        notifyInfo("auto-merge started")
+    else
+        notifyInfo("auto-merge stopped")
+    end
 end})
 mCtrlSec:AddSlider({Text="Interval",Min=100,Max=1000,Default=300,Suffix="ms",Callback=function(v) merge.interval=v/1000 end})
 mCtrlSec:AddSlider({Text="Max output tier",Min=1,Max=4,Default=4,Suffix=" (4 = merge all)",Callback=function(v) merge.maxTier=math.floor(v) end})
@@ -413,290 +315,7 @@ local mCloseList=mCloseSec:AddList({Title="one away",Height=100})
 local mRecentSec=mR:AddSection("Recent Merges")
 local mRecentList=mRecentSec:AddList({Title="last 20",Height=140})
 
-local snTab = win:AddTab("Market Sniper")
-local snL, snR = snTab:AddColumns(2)
-
-local function safeSetText(obj, txt)
-    if not obj then return end
-    local target = obj.Instance or obj
-    if target and target.Text ~= nil then
-        pcall(function() target.Text = txt end)
-    end
-end
-local function safeSetColor(obj, c)
-    if not obj then return end
-    local target = obj.Instance or obj
-    if target and target.BackgroundColor3 ~= nil then
-        pcall(function() target.BackgroundColor3 = c end)
-    end
-end
-
-local snCtrl = snL:AddSection("Controls")
-local snStats = snCtrl:AddLabel("bought: 0 · spent: $0\nmatched: 0 · skipped: 0 · errors: 0")
-
-local function paintSniperStats()
-    local s = sniper.stats
-    snStats:Set(string.format("bought: %d · spent: %s\nmatched: %d · skipped: %d · errors: %d",
-        s.bought, fmtMoney(s.spent), s.matched, s.skipped, s.errors))
-end
-
-local snRunBtn
-snRunBtn = snCtrl:AddButton({Text="SNIPER: OFF", Callback=function()
-    sniper.active = not sniper.active
-    safeSetText(snRunBtn, sniper.active and "SNIPER: ON · click to stop" or "SNIPER: OFF")
-    safeSetColor(snRunBtn, sniper.active and Color3.fromRGB(30,130,80) or Color3.fromRGB(200,40,58))
-    notifyInfo("market sniper "..(sniper.active and "ON" or "OFF")..(sniper.active and sniper.dryRun and " · DRY RUN" or ""))
-end})
-
-local snDryBtn
-snDryBtn = snCtrl:AddButton({Text="DRY RUN: ON · no buys fired", Callback=function()
-    sniper.dryRun = not sniper.dryRun
-    safeSetText(snDryBtn, sniper.dryRun and "DRY RUN: ON · no buys fired" or "DRY RUN: OFF · LIVE FIRE")
-    safeSetColor(snDryBtn, sniper.dryRun and Color3.fromRGB(60,90,140) or Color3.fromRGB(200,120,40))
-    notifyInfo(sniper.dryRun and "dry run ON" or "dry run OFF — LIVE")
-end})
-safeSetColor(snDryBtn, Color3.fromRGB(60,90,140))
-
-snCtrl:AddSlider({Text="Poll interval (x100ms)",Min=10,Max=50,Default=15,
-    Callback=function(v) sniper.pollInterval = v/10 end})
-
-snCtrl:AddTextbox({Text="Stop at (x) money (0 = off)",Placeholder="0 or 500B, 1T, 1q",
-    Callback=function(t)
-        if t=="" or t=="0" then sniper.moneyFloor=0;notifyInfo("money floor off");return end
-        local n=parseCompact(t)
-        if n and n>0 then sniper.moneyFloor=n;notifyInfo("money floor "..fmtMoney(n))
-        else notifyError("couldn't parse: "..t) end
-    end})
-
-local snGlob = snL:AddSection("Global Name Rules")
-snGlob:AddToggle({Text="Allow leetspeak",Default=true,Callback=function(b) sniper.global.allowLeet=b end})
-snGlob:AddToggle({Text="Allow underscores",Default=false,Callback=function(b) sniper.global.allowUnderscore=b end})
-snGlob:AddSlider({Text="Min length",Min=2,Max=10,Default=3,Callback=function(v) sniper.global.minLen=math.floor(v) end})
-snGlob:AddSlider({Text="Max length",Min=3,Max=20,Default=10,Callback=function(v) sniper.global.maxLen=math.floor(v) end})
-
-local snRecentSec = snL:AddSection("Recent Snipes")
-local snRecentList = snRecentSec:AddList({Title="last 15",Height=140})
-
-local function rebuildSniperRecent()
-    snRecentList:Clear()
-    for i=1, math.min(15, #sniper.recent) do
-        local r = sniper.recent[i]
-        snRecentList:AddRow({
-            Text = "@"..tostring(r.name),
-            Sub = tostring(r.tier).." · "..(r.orig and "ORIG · " or "")..(r.dry and "would buy" or "bought"),
-            Value = fmtMoney(r.price),
-        })
-    end
-end
-
-local snTierSec = snR:AddSection("Per-Tier Config")
-snTierSec:AddLabel("click a tier to edit it below")
-local tierList = snTierSec:AddList({Title="tier · mode · budget",Height=200})
-local activeTier = nil
-
-local editSec = snR:AddSection("Tier Editor")
-local editTitle = editSec:AddLabel("select a tier above")
-local editState = editSec:AddLabel("—")
-
-local function tierSummary(tier)
-    local c = sniper.tiers[tier]
-    if not c then return "" end
-    local modeShort = c.mode == "any" and "ANY" or (c.mode == "english" and "ENG" or (c.mode == "featured" and "FEAT" or "CUSTOM"))
-    local budgetStr = c.budget > 0 and fmtMoney(c.budget) or "∞"
-    return string.format("%s · %s · %s%s", tier, modeShort, budgetStr, c.origOnly and " · ORIG" or "")
-end
-
-local paintTierList, paintEditor, paintModeList
-
-paintTierList = function()
-    tierList:Clear()
-    local ordered = {}
-    local list = (Config and Config.RARITY_TIERS) or {}
-    for _, v in ipairs(list) do
-        if v.name and sniper.tiers[v.name] then ordered[#ordered+1] = v.name end
-    end
-    if #ordered == 0 then
-        for t in pairs(sniper.tiers) do ordered[#ordered+1] = t end
-        table.sort(ordered)
-    end
-    for _, tier in ipairs(ordered) do
-        local c = sniper.tiers[tier]
-        local on = c.enabled
-        local isSel = (tier == activeTier)
-        local row
-        row = tierList:AddRow({
-            Text = (on and "● " or "○ ")..tierSummary(tier),
-            Sub = (isSel and "[editing] " or "")..(c.origOnly and "originals only" or "any original"),
-            Value = on and "ON" or "",
-            Callback = function()
-                activeTier = tier
-                paintTierList()
-                paintEditor()
-            end,
-        })
-        if row and row._name then
-            row._name.RichText = true
-            local prefix = on and '<font color="#4ADE80">●</font> ' or '<font color="#8C94A6">○</font> '
-            local selMark = isSel and '<font color="#F0C554">▸ </font>' or ''
-            row._name.Text = selMark..prefix..tierSummary(tier)
-        end
-    end
-end
-
-local editEnable
-editEnable = editSec:AddButton({Text="Enable sniping: OFF", Callback=function()
-    if not activeTier then notifyError("pick a tier first"); return end
-    local c = sniper.tiers[activeTier]
-    c.enabled = not c.enabled
-    paintEditor()
-    paintTierList()
-end})
-
-local editOrig
-editOrig = editSec:AddButton({Text="Originals only: OFF", Callback=function()
-    if not activeTier then notifyError("pick a tier first"); return end
-    local c = sniper.tiers[activeTier]
-    c.origOnly = not c.origOnly
-    paintEditor()
-    paintTierList()
-end})
-
-local editBudgetBox = editSec:AddTextbox({Text="Max budget (0 = ∞)", Placeholder="0 or 50B, 1T…",
-    Callback=function(t)
-        if not activeTier then notifyError("pick a tier first"); return end
-        if t=="" or t=="0" then
-            sniper.tiers[activeTier].budget = 0
-            notifyInfo(activeTier..": budget ∞")
-        else
-            local n = parseCompact(t)
-            if n and n>0 then
-                sniper.tiers[activeTier].budget = n
-                notifyInfo(activeTier..": budget "..fmtMoney(n))
-            else
-                notifyError("couldn't parse: "..t)
-            end
-        end
-        paintTierList()
-    end})
-
-editSec:AddLabel("Filter mode")
-local modeList = editSec:AddList({Title="pick one",Height=140})
-
-local MODES = {
-    {id="any",      label="Any name"},
-    {id="english",  label="English words only"},
-    {id="featured", label="Featured words only"},
-    {id="custom",   label="Custom (whitelist/blacklist)"},
-}
-
-paintModeList = function()
-    modeList:Clear()
-    for _, m in ipairs(MODES) do
-        local active = activeTier and sniper.tiers[activeTier].mode == m.id
-        modeList:AddRow({
-            Text = (active and "● " or "○ ")..m.label,
-            Value = active and "✓" or "",
-            Callback = function()
-                if not activeTier then notifyError("pick a tier first"); return end
-                sniper.tiers[activeTier].mode = m.id
-                paintModeList()
-                paintTierList()
-                paintEditor()
-            end,
-        })
-    end
-end
-
-local editWlBox = editSec:AddTextbox({Text="Whitelist (comma-sep)", Placeholder="nft, hodl, rizz",
-    Callback=function(t)
-        if not activeTier then notifyError("pick a tier first"); return end
-        sniper.tiers[activeTier].wl = parseListStr(t)
-        notifyInfo(activeTier..": whitelist updated")
-        paintEditor()
-    end})
-
-local editBlBox = editSec:AddTextbox({Text="Blacklist (comma-sep)", Placeholder="xx, yiyiyiyi",
-    Callback=function(t)
-        if not activeTier then notifyError("pick a tier first"); return end
-        sniper.tiers[activeTier].bl = parseListStr(t)
-        notifyInfo(activeTier..": blacklist updated")
-        paintEditor()
-    end})
-
-editSec:AddButton({Text="Dump featured list to whitelist", Callback=function()
-    if not activeTier then notifyError("pick a tier first"); return end
-    local wl = {}
-    for w in pairs(Words.featured) do wl[#wl+1] = w end
-    table.sort(wl)
-    sniper.tiers[activeTier].wl = parseListStr(table.concat(wl, ", "))
-    notifyInfo(activeTier..": whitelist ← featured ("..#wl.." words)")
-    paintEditor()
-end})
-
-editSec:AddButton({Text="Clear whitelist + blacklist", Callback=function()
-    if not activeTier then notifyError("pick a tier first"); return end
-    sniper.tiers[activeTier].wl = {}
-    sniper.tiers[activeTier].bl = {}
-    notifyInfo(activeTier..": lists cleared")
-    paintEditor()
-end})
-
-paintEditor = function()
-    if not activeTier then
-        editTitle:Set("select a tier above")
-        editState:Set("—")
-        safeSetText(editEnable, "Enable sniping: OFF")
-        safeSetColor(editEnable, Color3.fromRGB(60,64,76))
-        safeSetText(editOrig, "Originals only: OFF")
-        safeSetColor(editOrig, Color3.fromRGB(60,64,76))
-        if editBudgetBox.Instance then
-            pcall(function() editBudgetBox.Instance.Text = "" end)
-        end
-        if editWlBox.Instance then
-            pcall(function() editWlBox.Instance.Text = "" end)
-        end
-        if editBlBox.Instance then
-            pcall(function() editBlBox.Instance.Text = "" end)
-        end
-        paintModeList()
-        return
-    end
-
-    local c = sniper.tiers[activeTier]
-    editTitle:Set('<font color="#'..tierColor(activeTier)..'"><b>'..activeTier..'</b></font>')
-    editTitle.Instance.RichText = true
-    editState:Set(string.format("enabled=%s · orig=%s · budget=%s\nmode=%s",
-        tostring(c.enabled), tostring(c.origOnly),
-        c.budget > 0 and fmtMoney(c.budget) or "unlimited",
-        c.mode))
-
-    safeSetText(editEnable, "Enable sniping: "..(c.enabled and "ON" or "OFF"))
-    safeSetColor(editEnable, c.enabled and Color3.fromRGB(30,130,80) or Color3.fromRGB(60,64,76))
-    safeSetText(editOrig, "Originals only: "..(c.origOnly and "ON" or "OFF"))
-    safeSetColor(editOrig, c.origOnly and Color3.fromRGB(30,130,80) or Color3.fromRGB(60,64,76))
-
-    if editBudgetBox.Instance then
-        local txt = c.budget > 0 and tostring(c.budget) or ""
-        pcall(function() editBudgetBox.Instance.Text = txt end)
-    end
-    if editWlBox.Instance then
-        local txt = next(c.wl) and setToStr(c.wl) or ""
-        pcall(function() editWlBox.Instance.Text = txt end)
-    end
-    if editBlBox.Instance then
-        local txt = next(c.bl) and setToStr(c.bl) or ""
-        pcall(function() editBlBox.Instance.Text = txt end)
-    end
-
-    paintModeList()
-end
-
-paintTierList()
-paintModeList()
-paintEditor()
-paintSniperStats()
-rebuildSniperRecent()
-
+-- ══ SETTINGS ══
 local stTab=win:AddTab("Settings")
 local stL,stR=stTab:AddColumns(2)
 local actSec=stL:AddSection("Actions")
@@ -715,12 +334,15 @@ uiSec:AddSlider({Text="UI scale",Min=60,Max=120,Default=85,Suffix="%",Callback=f
 end})
 uiSec:AddLabel("smaller = fits more on screen")
 local abtSec=stR:AddSection("About")
-abtSec:AddLabel("morguehub v1.6")
+abtSec:AddLabel("morguehub v1.5.1")
 abtSec:AddLabel("discord: theresnothingafter")
 abtSec:AddLabel(DISCORD_URL)
 abtSec:AddLine()
 abtSec:AddLabel("RightShift to toggle UI")
 
+-- ══════════════════════════════════════════════════════════
+-- inventory logic
+-- ══════════════════════════════════════════════════════════
 local selected=nil
 
 function paintSelected()
@@ -814,6 +436,9 @@ function doReroll()
     paintSelected()
 end
 
+-- ══════════════════════════════════════════════════════════
+-- vending rebuild
+-- ══════════════════════════════════════════════════════════
 local function rebuildVending()
     local totalLeft=0
     local anyInStock=false
@@ -842,6 +467,7 @@ local function rebuildVending()
     end
 end
 
+-- vending poll/auto-buy loop
 task.spawn(function()
     while true do
         task.wait(1)
@@ -899,6 +525,9 @@ task.spawn(function()
     end
 end)
 
+-- ══════════════════════════════════════════════════════════
+-- merge rebuild
+-- ══════════════════════════════════════════════════════════
 function rebuildMerge()
     local ok,res=pcall(function() return ItemAction:InvokeServer("get") end)
     if not ok or type(res)~="table" then return end
@@ -958,6 +587,7 @@ function rebuildMerge()
     end
 end
 
+-- merge auto loop
 task.spawn(function()
     while true do
         task.wait(merge.interval)
@@ -988,127 +618,9 @@ task.spawn(function()
     end
 end)
 
-local function snipeOne(listing, tierCfg)
-    local id = tostring(listing.id)
-    if sniper.seen[id] then return false, "seen" end
-    if os.clock() - (sniper.lastBuyAt or 0) < (sniper.buyCooldown or 4) then
-        return false, "cooldown"
-    end
-    sniper.seen[id] = os.clock()
-
-    local ok, res = pcall(function() return Trade:InvokeServer("buy", listing.id) end)
-    if not ok then
-        sniper.stats.errors = sniper.stats.errors + 1
-        return false, "err:"..tostring(res)
-    end
-    if type(res) ~= "table" then return false, "bad-result" end
-    if res.gone then return false, "gone" end
-    if res.ok then
-        sniper.stats.bought = sniper.stats.bought + 1
-        sniper.stats.spent = sniper.stats.spent + (tonumber(listing.p) or 0)
-        sniper.lastBuyAt = os.clock()
-        return true, "bought"
-    end
-    sniper.stats.errors = sniper.stats.errors + 1
-    return false, tostring(res.reason or "fail")
-end
-
-task.spawn(function()
-    while true do
-        task.wait(0.25)
-        if not sniper.active then continue end
-        if sniper.inFlight then continue end
-        if os.clock() - sniper.lastPoll < sniper.pollInterval then continue end
-        sniper.lastPoll = os.clock()
-
-        local cutoff = os.clock() - 300
-        for id, ts in pairs(sniper.seen) do
-            if ts < cutoff then sniper.seen[id] = nil end
-        end
-
-        sniper.inFlight = true
-        local ok, result = pcall(function() return Trade:InvokeServer("browse") end)
-        sniper.inFlight = false
-
-        if not ok or type(result) ~= "table" or not result.ok or type(result.list) ~= "table" then
-            sniper.stats.errors = sniper.stats.errors + 1
-            paintSniperStats()
-            continue
-        end
-
-        local now = workspace:GetServerTimeNow()
-        local wallet = money()
-
-        for _, listing in ipairs(result.list) do
-            if listing.k == "m"
-                and listing.s ~= LP.UserId
-                and not listing.it
-                and (listing.e or 0) > now - 2 then
-                local cfg = sniper.tiers[listing.t]
-                if cfg and cfg.enabled then
-                    local origOk = true
-                    if cfg.origOnly then origOk = listing.g and true or false end
-                    if origOk then
-                        local budgetOk = true
-                        if cfg.budget > 0 and (tonumber(listing.p) or 0) > cfg.budget then budgetOk = false end
-                        local floorOk = true
-                        if sniper.moneyFloor > 0 then
-                            floorOk = (wallet - (tonumber(listing.p) or 0)) >= sniper.moneyFloor
-                        end
-                        if budgetOk and floorOk then
-                            local passed, why = namePassesFilters(listing.n, cfg)
-                            if passed then
-                                sniper.stats.matched = sniper.stats.matched + 1
-                                table.insert(sniper.recent, 1, {
-                                    name = listing.n, tier = listing.t,
-                                    price = listing.p, orig = listing.g and true or false,
-                                    dry = sniper.dryRun, at = os.clock(),
-                                })
-                                if #sniper.recent > 15 then table.remove(sniper.recent) end
-                                if sniper.dryRun then
-                                    notifyInfo(("[DRY] %s @%s · %s"):format(listing.t, tostring(listing.n), fmtMoney(listing.p)))
-                                else
-                                    local bought, reason = snipeOne(listing, cfg)
-                                    if bought then
-                                        notifySuccess(("SNIPED %s @%s · %s"):format(listing.t, tostring(listing.n), fmtMoney(listing.p)))
-                                    else
-                                        sniper.skipReasons[reason] = (sniper.skipReasons[reason] or 0) + 1
-                                    end
-                                end
-                            else
-                                sniper.stats.skipped = sniper.stats.skipped + 1
-                            end
-                        else
-                            sniper.stats.skipped = sniper.stats.skipped + 1
-                        end
-                    else
-                        sniper.stats.skipped = sniper.stats.skipped + 1
-                    end
-                end
-            end
-        end
-        paintSniperStats()
-        rebuildSniperRecent()
-    end
-end)
-
-task.spawn(function()
-    while true do
-        task.wait(10)
-        local sr = sniper.skipReasons
-        local total, parts = 0, {}
-        for reason, n in pairs(sr) do
-            total = total + n
-            parts[#parts+1] = reason.."×"..n
-        end
-        if total > 0 then
-            table.sort(parts)
-            notifyInfo(("sniper skips (%d): %s"):format(total, table.concat(parts, ", ")))
-            sniper.skipReasons = {}
-        end
-    end
-end)
-
+-- ══════════════════════════════════════════════════════════
+-- main auto loops (always running, independent of tab)
+-- ══════════════════════════════════════════════════════════
 task.spawn(function()
     while true do
         task.wait(state.upgradeInterval)
@@ -1193,8 +705,8 @@ task.spawn(function()
         if not autoCfg.enabled or not selected then
             if autoCfg.enabled and not selected then
                 autoCfg.enabled=false
-                if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
-                if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
+                autoBtn:SetText("AUTO: OFF")
+                autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
             end
             autoStats:Set("idle")
             continue
@@ -1209,12 +721,7 @@ task.spawn(function()
         end
         local cur
         for _,it in ipairs(items()) do if it.id==selected.id then cur=it;break end end
-        if not cur then
-            autoCfg.enabled=false
-            if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
-            if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
-            continue
-        end
+        if not cur then autoCfg.enabled=false;autoBtn:SetText("AUTO: OFF");autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58);continue end
         local currentMut=cur.m and Mutations.byId[cur.m] and Mutations.byId[cur.m].name or "no mutation"
         autoStats:Set(string.format("🔄 %d rolls · %s spent\ncurrent: %s",autoCfg.rerolls,fmtMoney(autoCfg.spent),currentMut))
         local stop,reason=nil,nil
@@ -1234,8 +741,8 @@ task.spawn(function()
         if not stop and Mutations.rerollCost(cur)>money() then stop,reason=true,"out of money" end
         if stop then
             autoCfg.enabled=false
-            if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
-            if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
+            autoBtn:SetText("AUTO: OFF")
+            autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
             local summary=string.format("%s · %d rolls · %s spent",reason,autoCfg.rerolls,fmtMoney(autoCfg.spent))
             if reason:find("hit") then notifySuccess(summary) else notifyError(summary) end
             autoStats:Set("stopped: "..reason)
@@ -1250,23 +757,27 @@ task.spawn(function()
             pcall(function() InventoryCache.fetch() end)
         elseif ok and res and not res.ok and res.reason~="One at a time!" then
             autoCfg.enabled=false
-            if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
-            if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
+            autoBtn:SetText("AUTO: OFF")
+            autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
             notifyError("server: "..tostring(res.reason))
         end
         task.wait(0.4)
     end
 end)
 
+-- performance-friendly UI refresh loop
+-- only rebuilds what's needed, only when tab is active or data changed
 task.spawn(function()
     while true do
         task.wait(2)
         if autoCfg.enabled or selected then paintSelected() end
+        -- rebuild inventory only every 2s if we're not in an active auto loop
         if not autoCfg.enabled then rebuildInv() end
         rebuildVending()
     end
 end)
 
+-- merge tab active refresh
 task.spawn(function()
     while true do
         task.wait(5)
@@ -1278,4 +789,4 @@ rebuildInv()
 paintSelected()
 rebuildVending()
 rebuildMerge()
-notifySuccess("morguehub v1.6 loaded · RightShift to hide")
+notifySuccess("morguehub v1.5.1 loaded · RightShift to toggle")
