@@ -14,12 +14,15 @@ local MutationDesk = Remotes:WaitForChild("MutationDesk")
 local ReceptionistRemote = Remotes:WaitForChild("Receptionist")
 local PotionShopRemote = Remotes:WaitForChild("PotionShop")
 local ItemAction = Remotes:WaitForChild("ItemAction")
+local TradeUpRemote = Remotes:WaitForChild("TradeUp")
 
 local Receptionist = require(Nameroll:WaitForChild("Receptionist"))
 local Mutations = require(Nameroll:WaitForChild("Mutations"))
 local MoneyFormat = require(Nameroll:WaitForChild("MoneyFormat"))
 local InventoryCache = require(Nameroll:WaitForChild("InventoryCache"))
 local Items = require(Nameroll:WaitForChild("Items"))
+local TradeUp = require(Nameroll:WaitForChild("TradeUp"))
+local Config = require(Nameroll:WaitForChild("Config"))
 
 local DISCORD_CODE = "s4SGyV7Nuu"
 local DISCORD_URL = "discord.gg/s4SGyV7Nuu"
@@ -86,12 +89,15 @@ do
     MUT_TOTAL=#arr
 end
 
--- state
+local TIER_ORDER = {"Common","Uncommon","Rare","Epic","Legendary","Mythic"}
+local TIER_RANK = {}
+for i,t in ipairs(TIER_ORDER) do TIER_RANK[t] = i end
+local FROM_TO = {Common="Uncommon",Uncommon="Rare",Rare="Epic",Epic="Legendary",Legendary="Mythic"}
+
 local state = { autoUpgrade=false,autoPromote=false,autoPrestige=false,autoRec=false,upgradeInterval=0.3,recInterval=0.25 }
 local autoCfg = { enabled=false,maxRerolls=0,budget=0,pauseOnRec=true,rerolls=0,spent=0,paused=false,pauseReason=nil,targets={} }
 local recState = { met=false,stock={},bought={} }
 
--- vending state
 local vending = {
     autoBuy=false,
     pollInterval=30,
@@ -106,7 +112,6 @@ local vending = {
     lastRestock=0,
 }
 
--- merge state
 local merge = {
     autoMerge=false,
     interval=0.3,
@@ -115,6 +120,17 @@ local merge = {
     recent={},
     lastPoll=0,
     counts={},
+}
+
+local umerge = {
+    autoMerge=false,
+    interval=1.0,
+    skipOriginals=true,
+    perTier={Common=true,Uncommon=true,Rare=true,Epic=true,Legendary=true},
+    mergeCount=0,
+    recent={},
+    lastRun=0,
+    lastPoll=0,
 }
 
 local win = Morgue:CreateWindow({
@@ -135,6 +151,85 @@ task.spawn(function()
             local s=v:FindFirstChildOfClass("UIScale")
             if s then mainScale=s;break end
         end
+    end
+end)
+
+-- ══ LIVE STATUS ══
+local statusTab = win:AddTab("Live Status")
+local statL, statR = statusTab:AddColumns(2)
+local overviewSec = statL:AddSection("Session Overview")
+local overviewLbl = overviewSec:AddLabel("loading...")
+local activitySec = statL:AddSection("Active Automations")
+local activityLbl = activitySec:AddLabel("none")
+local queueSec = statR:AddSection("Merge Readiness")
+local queueLbl = queueSec:AddLabel("loading...")
+local recentActSec = statR:AddSection("Recent Activity")
+local recentActLbl = recentActSec:AddLabel("no activity yet")
+
+local function statusSnapshot()
+    local lines = {}
+    lines[#lines+1] = "money: "..fmtMoney(money())
+    local ok, inv = pcall(function() return InventoryCache.snapshot().items end)
+    local count = ok and #inv or 0
+    lines[#lines+1] = "registry: "..count.." names"
+    overviewLbl:Set(table.concat(lines,"\n"))
+
+    local active = {}
+    if state.autoUpgrade then active[#active+1]="hex buy" end
+    if state.autoPromote then active[#active+1]="promote" end
+    if state.autoPrestige then active[#active+1]="prestige" end
+    if state.autoRec then active[#active+1]="receptionist" end
+    if autoCfg.enabled then active[#active+1]="mutation reroll" end
+    if vending.autoBuy then active[#active+1]="vending" end
+    if merge.autoMerge then active[#active+1]="item fuse" end
+    if umerge.autoMerge then active[#active+1]="username merge" end
+    activityLbl:Set(#active>0 and table.concat(active, ", ") or "none")
+
+    local queues = {}
+    local counts = {}
+    if ok then
+        for _,it in ipairs(inv) do
+            if not (it.slot or it.locked or it.listed or it.ex) and (not umerge.skipOriginals or not it.original) then
+                counts[it.tier] = (counts[it.tier] or 0) + 1
+            end
+        end
+    end
+    for _,from in ipairs(TIER_ORDER) do
+        local to = FROM_TO[from]
+        if to then
+            local have = counts[from] or 0
+            local cap = umerge.perTier[from] == true
+            local ready = have >= 25 and cap
+            if ready then
+                queues[#queues+1] = string.format("%s: %d/25 ✓", from, have)
+            elseif have >= 20 then
+                queues[#queues+1] = string.format("%s: %d/25", from, have)
+            end
+        end
+    end
+    queueLbl:Set(#queues>0 and table.concat(queues, "\n") or "nothing near 25")
+
+    local act = {}
+    if #umerge.recent > 0 then
+        local r = umerge.recent[1]
+        act[#act+1] = string.format("last merge: @%s (%s)", tostring(r.result), tostring(r.tier))
+    end
+    if merge.mergeCount > 0 then
+        act[#act+1] = "fused "..merge.mergeCount.." items"
+    end
+    if umerge.mergeCount > 0 then
+        act[#act+1] = "merged "..umerge.mergeCount.." usernames"
+    end
+    if vending.boughtCount > 0 then
+        act[#act+1] = "bought "..vending.boughtCount.." potions"
+    end
+    recentActLbl:Set(#act>0 and table.concat(act, "\n") or "no activity yet")
+end
+
+task.spawn(function()
+    while true do
+        task.wait(2)
+        pcall(statusSnapshot)
     end
 end)
 
@@ -179,12 +274,12 @@ local autoBtn=detSec:AddButton({Text="AUTO: OFF",Callback=function()
     autoCfg.enabled=not autoCfg.enabled
     if autoCfg.enabled then
         autoCfg.rerolls=0;autoCfg.spent=0;autoCfg.paused=false;autoCfg.pauseReason=nil
-        autoBtn:SetText("AUTO: ON · click to stop")
-        autoBtn.Instance.BackgroundColor3=Color3.fromRGB(30,130,80)
+        if autoBtn.Instance then autoBtn.Instance.Text="AUTO: ON · click to stop" end
+        if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(30,130,80) end
         notifyInfo("auto-roll started")
     else
-        autoBtn:SetText("AUTO: OFF")
-        autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
+        if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
+        if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
     end
 end})
 local autoStats=detSec:AddLabel("idle")
@@ -259,11 +354,11 @@ local vnRestock=vnStatSec:AddLabel("restock: unknown")
 local vnListSec=vnR:AddSection("Recent Purchases")
 local vnList=vnListSec:AddList({Title="last 20 bought",Height=200})
 
--- ══ MERGE ══
-local mergeTab=win:AddTab("Merge")
+-- ══ ITEM MERGE ══
+local mergeTab=win:AddTab("Item Merge")
 local mL,mR=mergeTab:AddColumns(2)
 
-local mCtrlSec=mL:AddSection("Auto-Merge")
+local mCtrlSec=mL:AddSection("Auto-Fuse Potions/Tickets")
 mCtrlSec:AddToggle({Text="Auto-merge everything",Default=false,Callback=function(b)
     merge.autoMerge=b
     if b then
@@ -315,12 +410,208 @@ local mCloseList=mCloseSec:AddList({Title="one away",Height=100})
 local mRecentSec=mR:AddSection("Recent Merges")
 local mRecentList=mRecentSec:AddList({Title="last 20",Height=140})
 
+-- ══ NAME MERGE ══
+local nameTab=win:AddTab("Name Merge")
+local nmL,nmR=nameTab:AddColumns(2)
+
+local warnSec = nmL:AddSection("Warning")
+local warnLbl = warnSec:AddLabel("MAKE SURE TO LOCK YOUR IMPORTANT USERNAMES BEFORE ACTIVATING!")
+warnLbl.Instance.TextColor3 = Color3.fromRGB(220, 60, 60)
+warnLbl.Instance.Font = Enum.Font.GothamBold
+
+local nmCtrl = nmL:AddSection("Auto-Merge Controls")
+nmCtrl:AddToggle({Text="Auto-merge usernames",Default=false,Callback=function(b)
+    umerge.autoMerge=b
+    if b then notifySuccess("username merge ON") else notifyInfo("username merge OFF") end
+end})
+nmCtrl:AddSlider({Text="Merge interval",Min=500,Max=5000,Default=1000,Suffix="ms",Callback=function(v) umerge.interval=v/1000 end})
+nmCtrl:AddToggle({Text="Don't merge originals",Default=true,Callback=function(b) umerge.skipOriginals=b end})
+nmCtrl:AddLine()
+nmCtrl:AddButton({Text="Merge Once Now",Callback=function() doOneNameMerge() end})
+
+local nmTierSec = nmL:AddSection("Per-Rarity Toggles")
+nmTierSec:AddLabel("only checked rarities will be merged")
+for _, from in ipairs(TIER_ORDER) do
+    local to = FROM_TO[from]
+    if to then
+        nmTierSec:AddToggle({Text=from.." → "..to, Default=true, Callback=function(b)
+            umerge.perTier[from]=b
+        end})
+    end
+end
+nmTierSec:AddLabel("Mythic cannot be merged (top tier)")
+
+local nmStatSec = nmR:AddSection("Session Stats")
+local nmStats = nmStatSec:AddLabel("merged: 0 · idle")
+nmStatSec:AddLine()
+
+local nmReadySec = nmR:AddSection("Ready Pools (25+)")
+local nmReadyList = nmReadySec:AddList({Title="eligible per tier",Height=140})
+
+local nmCloseSec = nmR:AddSection("Close (24/25)")
+local nmCloseList = nmCloseSec:AddList({Title="one away",Height=100})
+
+local nmRecentSec = nmR:AddSection("Recent Name Merges")
+local nmRecentList = nmRecentSec:AddList({Title="last 15",Height=140})
+
+local function getEligiblePool()
+    local ok, inv = pcall(function() return InventoryCache.snapshot().items end)
+    if not ok or type(inv) ~= "table" then return {} end
+    return inv
+end
+
+local function countByTier(inv)
+    local counts = {}
+    for _, it in ipairs(inv) do
+        if not (it.slot or it.locked or it.listed or it.ex) then
+            if not umerge.skipOriginals or not it.original then
+                counts[it.tier] = (counts[it.tier] or 0) + 1
+            end
+        end
+    end
+    return counts
+end
+
+local function pickCheapest(inv, fromTier, n)
+    local pool = {}
+    for _, it in ipairs(inv) do
+        if it.tier == fromTier and not (it.slot or it.locked or it.listed or it.ex) then
+            if not umerge.skipOriginals or not it.original then
+                pool[#pool+1] = it
+            end
+        end
+    end
+    table.sort(pool, function(a,b) return (a.value or 0) < (b.value or 0) end)
+    local ids = {}
+    for i = 1, math.min(n, #pool) do ids[i] = pool[i].id end
+    return ids
+end
+
+function doOneNameMerge()
+    local inv = getEligiblePool()
+    if #inv == 0 then return false, "empty registry" end
+    local counts = countByTier(inv)
+    local bestFrom, bestTo = nil, nil
+    for _, from in ipairs(TIER_ORDER) do
+        if umerge.perTier[from] == true and (counts[from] or 0) >= 25 then
+            local to = FROM_TO[from]
+            if to then bestFrom, bestTo = from, to; break end
+        end
+    end
+    if not bestFrom then return false, "no tier at 25+" end
+    local ids = pickCheapest(inv, bestFrom, 25)
+    if #ids < 25 then return false, "not enough eligible" end
+
+    local ok, res = pcall(function()
+        return TradeUpRemote:InvokeServer(bestTo, ids)
+    end)
+
+    if not ok then
+        notifyError("merge failed: "..tostring(res))
+        return false, "call failed"
+    end
+    if type(res) ~= "table" or not res.ok then
+        local reason = res and res.reason or "rejected"
+        notifyError("merge rejected: "..tostring(reason))
+        return false, tostring(reason)
+    end
+
+    umerge.mergeCount = umerge.mergeCount + 1
+    umerge.lastRun = os.clock()
+    local newName = res.item and res.item.name or "?"
+    local newTier = res.item and res.item.tier or bestTo
+    table.insert(umerge.recent, 1, {
+        result = newName,
+        tier = newTier,
+        from = bestFrom,
+        at = os.clock(),
+    })
+    if #umerge.recent > 15 then table.remove(umerge.recent) end
+    notifySuccess(("@%s · %s from %s×25"):format(tostring(newName), tostring(newTier), bestFrom))
+    pcall(function() InventoryCache.fetch() end)
+    return true, bestFrom.."→"..bestTo
+end
+
+function rebuildNameMerge()
+    local inv = getEligiblePool()
+    local counts = countByTier(inv)
+
+    local readyRows = 0
+    nmReadyList:Clear()
+    for _, from in ipairs(TIER_ORDER) do
+        local to = FROM_TO[from]
+        if to and (counts[from] or 0) >= 25 then
+            local capOn = umerge.perTier[from] == true
+            nmReadyList:AddRow({
+                Text = from.." ×"..counts[from],
+                Sub = "→ 1 "..to..(capOn and "" or " (disabled)"),
+                Value = capOn and "READY" or "off",
+            })
+            readyRows = readyRows + 1
+        end
+    end
+    if readyRows == 0 then
+        nmReadyList:AddRow({Text="nothing ready", Sub="need 25 eligible", Value=""})
+    end
+
+    local closeRows = 0
+    nmCloseList:Clear()
+    for _, from in ipairs(TIER_ORDER) do
+        local to = FROM_TO[from]
+        if to and (counts[from] or 0) == 24 then
+            nmCloseList:AddRow({Text=from.." 24/25", Sub="→ 1 "..to, Value="1 short"})
+            closeRows = closeRows + 1
+        end
+    end
+    if closeRows == 0 then
+        nmCloseList:AddRow({Text="nothing at 24/25", Sub="", Value=""})
+    end
+
+    nmRecentList:Clear()
+    for i = 1, math.min(15, #umerge.recent) do
+        local r = umerge.recent[i]
+        nmRecentList:AddRow({
+            Text = "@"..tostring(r.result),
+            Sub = tostring(r.tier)..(r.from and (" from "..r.from) or ""),
+            Value = string.format("%.0fs ago", os.clock() - r.at),
+        })
+    end
+
+    nmStats:Set(string.format("merged: %d\n%s", umerge.mergeCount, umerge.autoMerge and "auto-merging" or "idle"))
+end
+
+task.spawn(function()
+    while true do
+        task.wait(umerge.interval)
+        if umerge.autoMerge then
+            local ok = doOneNameMerge()
+            if not ok then
+                -- no ready tier or cooldown, don't spam errors
+            end
+        end
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(3)
+        if not umerge.autoMerge then pcall(rebuildNameMerge) end
+    end
+end)
+
 -- ══ SETTINGS ══
 local stTab=win:AddTab("Settings")
 local stL,stR=stTab:AddColumns(2)
 local actSec=stL:AddSection("Actions")
 actSec:AddButton({Text="Refresh inventory",Callback=function() pcall(function() InventoryCache.fetch() end);task.wait(0.3);rebuildInv();paintSelected();notifyInfo("refreshed") end})
 actSec:AddButton({Text="Test notification",Callback=function() notifyInfo("test notification") end})
+actSec:AddButton({Text="Inject Anti-AFK (CLICK ONCE)",Callback=function()
+    local ok, err = pcall(function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/hassanxzayn-lua/Anti-afk/main/antiafkbyhassanxzyn"))()
+    end)
+    if ok then notifySuccess("anti-afk injected")
+    else notifyError("anti-afk failed: "..tostring(err)) end
+end})
 actSec:AddLine()
 actSec:AddButton({Text="Join Discord",Callback=function()
     local ok,err=joinDiscord()
@@ -467,7 +758,6 @@ local function rebuildVending()
     end
 end
 
--- vending poll/auto-buy loop
 task.spawn(function()
     while true do
         task.wait(1)
@@ -587,7 +877,6 @@ function rebuildMerge()
     end
 end
 
--- merge auto loop
 task.spawn(function()
     while true do
         task.wait(merge.interval)
@@ -619,7 +908,7 @@ task.spawn(function()
 end)
 
 -- ══════════════════════════════════════════════════════════
--- main auto loops (always running, independent of tab)
+-- main auto loops
 -- ══════════════════════════════════════════════════════════
 task.spawn(function()
     while true do
@@ -705,8 +994,8 @@ task.spawn(function()
         if not autoCfg.enabled or not selected then
             if autoCfg.enabled and not selected then
                 autoCfg.enabled=false
-                autoBtn:SetText("AUTO: OFF")
-                autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
+                if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
+                if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
             end
             autoStats:Set("idle")
             continue
@@ -721,7 +1010,12 @@ task.spawn(function()
         end
         local cur
         for _,it in ipairs(items()) do if it.id==selected.id then cur=it;break end end
-        if not cur then autoCfg.enabled=false;autoBtn:SetText("AUTO: OFF");autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58);continue end
+        if not cur then
+            autoCfg.enabled=false
+            if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
+            if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
+            continue
+        end
         local currentMut=cur.m and Mutations.byId[cur.m] and Mutations.byId[cur.m].name or "no mutation"
         autoStats:Set(string.format("🔄 %d rolls · %s spent\ncurrent: %s",autoCfg.rerolls,fmtMoney(autoCfg.spent),currentMut))
         local stop,reason=nil,nil
@@ -741,8 +1035,8 @@ task.spawn(function()
         if not stop and Mutations.rerollCost(cur)>money() then stop,reason=true,"out of money" end
         if stop then
             autoCfg.enabled=false
-            autoBtn:SetText("AUTO: OFF")
-            autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
+            if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
+            if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
             local summary=string.format("%s · %d rolls · %s spent",reason,autoCfg.rerolls,fmtMoney(autoCfg.spent))
             if reason:find("hit") then notifySuccess(summary) else notifyError(summary) end
             autoStats:Set("stopped: "..reason)
@@ -757,27 +1051,23 @@ task.spawn(function()
             pcall(function() InventoryCache.fetch() end)
         elseif ok and res and not res.ok and res.reason~="One at a time!" then
             autoCfg.enabled=false
-            autoBtn:SetText("AUTO: OFF")
-            autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58)
+            if autoBtn.Instance then autoBtn.Instance.Text="AUTO: OFF" end
+            if autoBtn.Instance then autoBtn.Instance.BackgroundColor3=Color3.fromRGB(200,40,58) end
             notifyError("server: "..tostring(res.reason))
         end
         task.wait(0.4)
     end
 end)
 
--- performance-friendly UI refresh loop
--- only rebuilds what's needed, only when tab is active or data changed
 task.spawn(function()
     while true do
         task.wait(2)
         if autoCfg.enabled or selected then paintSelected() end
-        -- rebuild inventory only every 2s if we're not in an active auto loop
         if not autoCfg.enabled then rebuildInv() end
         rebuildVending()
     end
 end)
 
--- merge tab active refresh
 task.spawn(function()
     while true do
         task.wait(5)
@@ -785,8 +1075,16 @@ task.spawn(function()
     end
 end)
 
+task.spawn(function()
+    while true do
+        task.wait(4)
+        if not umerge.autoMerge then pcall(rebuildNameMerge) end
+    end
+end)
+
 rebuildInv()
 paintSelected()
 rebuildVending()
 rebuildMerge()
+rebuildNameMerge()
 notifySuccess("morguehub v1.5.1 loaded · RightShift to toggle")
