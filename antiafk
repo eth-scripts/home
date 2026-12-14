@@ -1,0 +1,78 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
+local RunService = game:GetService("RunService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local LP = Players.LocalPlayer
+
+LP.Idled:Connect(function()
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new(0, 0))
+    end)
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(90)
+        pcall(function()
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton2(Vector2.new(5, workspace.CurrentCamera.ViewportSize.Y - 5))
+        end)
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(40)
+        pcall(function()
+            local char = LP.Character
+            if not char then return end
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if not hrp or not hum or hum.Health <= 0 then return end
+            local orig = hrp.CFrame
+            hrp.CFrame = orig * CFrame.new(0, 0.05, 0)
+            RunService.Heartbeat:Wait()
+            hrp.CFrame = orig
+        end)
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(70)
+        pcall(function()
+            if not VirtualInputManager then return end
+            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.W, false, game)
+            task.wait(0.05)
+            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.W, false, game)
+        end)
+    end
+end)
+
+task.spawn(function()
+    local RS = game:GetService("ReplicatedStorage")
+    local ok, Nameroll = pcall(function() return RS:WaitForChild("Nameroll", 10) end)
+    if not ok or not Nameroll then return end
+    local Remotes = Nameroll:FindFirstChild("Remotes")
+    if not Remotes then return end
+    local IdleRejoin = Remotes:FindFirstChild("IdleRejoin")
+    if IdleRejoin and IdleRejoin:IsA("RemoteEvent") then
+        IdleRejoin.OnClientEvent:Connect(function()
+            pcall(function()
+                VirtualUser:CaptureController()
+                VirtualUser:ClickButton2(Vector2.new(5, workspace.CurrentCamera.ViewportSize.Y - 5))
+                if VirtualInputManager then
+                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.W, false, game)
+                    task.wait(0.05)
+                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.W, false, game)
+                end
+            end)
+        end)
+    end
+end)
+
+LP.CharacterAdded:Connect(function(char)
+    char:WaitForChild("HumanoidRootPart", 5)
+end)
