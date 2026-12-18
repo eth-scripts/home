@@ -607,7 +607,7 @@ actSec:AddButton({Text="Refresh inventory",Callback=function() pcall(function() 
 actSec:AddButton({Text="Test notification",Callback=function() notifyInfo("test notification") end})
 actSec:AddButton({Text="Inject Anti-AFK (CLICK ONCE)",Callback=function()
     local ok, err = pcall(function()
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/eth-scripts/home/refs/heads/main/antiafk"))()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/eth-scripts/home/refs/heads/main/antiafk.lua"))()
     end)
     if ok then notifySuccess("anti-afk injected")
     else notifyError("anti-afk failed: "..tostring(err)) end
